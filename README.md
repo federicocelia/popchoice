@@ -1,37 +1,34 @@
 # PopChoice
 
-PopChoice is a movie recommendation application that recommends films based on a user's mood, preferences, and viewing context.
+PopChoice is a movie recommendation application being developed as a full-stack monorepo.
 
-This project is being developed following a phased implementation roadmap, starting with a single-user MVP and later expanding to group recommendations.
+The project is currently in the foundation and contracts phase of development.
 
 ---
 
 # Current Status
 
-## Phase 1 - Foundation
+## Completed
 
-Completed:
+### Phase 1 - Foundation
 
-- [x] Task 1 - Monorepo setup
+- [x] Task 1 - Repository setup
 - [x] Task 2 - React application (Vite + React + TypeScript)
-- [x] Task 3 - Express API and health endpoint
-- [x] Task 4 - ESLint, Prettier, and strict TypeScript
+- [x] Task 3 - Express API setup
+- [x] Task 4 - ESLint, Prettier, and strict TypeScript configuration
 
-Next:
+### Phase 2 - Contracts
 
-- [ ] Phase 2 - Contracts
-- [ ] Shared DTOs
-- [ ] Shared validation schemas
+- [x] Task 5 - Shared contracts package
+  - Questionnaire schema
+  - Session response DTOs
+  - Shared exports
 
 ---
 
-# Architecture
+# Current Architecture
 
 ## Frontend
-
-- React
-- TypeScript
-- Vite
 
 Location:
 
@@ -39,11 +36,13 @@ Location:
 apps/web
 ```
 
-## Backend
+Technology:
 
-- Node.js
-- Express
+- React
 - TypeScript
+- Vite
+
+## Backend
 
 Location:
 
@@ -51,42 +50,110 @@ Location:
 apps/api
 ```
 
-## Future Technologies
+Technology:
 
-Planned for later phases:
+- Node.js
+- Express
+- TypeScript
 
-- PostgreSQL
-- Prisma
-- TMDB
-- pgvector
-- React Hook Form
-- Zod
-- TanStack Query
+## Shared Contracts
+
+Location:
+
+```text
+packages/contracts
+```
+
+Contains:
+
+- Questionnaire schema
+- Session response DTOs
+- Shared exports
 
 ---
 
-# Repository Structure
+# Project Structure
 
 ```text
 popchoice/
 │
 ├── apps/
-│   ├── web/
-│   └── api/
+│   ├── api/
+│   │   ├── eslint.config.js
+│   │   ├── package.json
+│   │   ├── tsconfig.json
+│   │   └── src/
+│   │       ├── app.ts
+│   │       ├── server.ts
+│   │       └── modules/
+│   │           └── health/
+│   │               └── health.routes.ts
+│   │
+│   └── web/
+│       ├── public/
+│       │   └── favicon.svg
+│       ├── src/
+│       │   ├── App.css
+│       │   ├── App.tsx
+│       │   ├── index.css
+│       │   └── main.tsx
+│       ├── eslint.config.js
+│       ├── index.html
+│       ├── package.json
+│       ├── tsconfig.app.json
+│       ├── tsconfig.json
+│       ├── tsconfig.node.json
+│       └── vite.config.ts
 │
 ├── packages/
 │   └── contracts/
+│       ├── package.json
+│       ├── tsconfig.json
+│       └── src/
+│           ├── index.ts
+│           ├── questionnaire.ts
+│           └── session.ts
 │
+├── .gitignore
+├── .prettierignore
+├── .prettierrc.json
 ├── package.json
+├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml
 └── README.md
 ```
 
 ---
 
-# Running the Frontend
+# Available Endpoints
 
-From the project root:
+## Health Check
+
+```http
+GET /api/v1/health
+```
+
+Response:
+
+```json
+{
+  "status": "ok"
+}
+```
+
+---
+
+# Code Quality
+
+Configured:
+
+- ESLint
+- Prettier
+- TypeScript Strict Mode
+
+---
+
+# Running the Frontend
 
 ```bash
 pnpm --filter web dev
@@ -102,8 +169,6 @@ http://localhost:5173
 
 # Running the API
 
-From the project root:
-
 ```bash
 pnpm --filter api dev
 ```
@@ -116,53 +181,18 @@ http://localhost:4000
 
 ---
 
-# Health Check
+# Current Roadmap Position
 
-Endpoint:
-
-```http
-GET /api/v1/health
-```
-
-Example Response:
-
-```json
-{
-  "status": "ok"
-}
-```
-
----
-
-# Code Quality
-
-This repository uses:
-
-- ESLint
-- Prettier
-- TypeScript Strict Mode
-
-Format the project:
-
-```bash
-pnpm format
-```
-
----
-
-# Roadmap
-
-Current implementation follows the PopChoice Execution Guide.
-
-Current milestone:
+Current completed task:
 
 ```text
-Phase 2 - Contracts
+Phase 2 - Task 5
+Create shared contracts package
 ```
 
-The next goal is to define:
+Next task:
 
-- Shared API contracts
-- Request DTOs
-- Response DTOs
-- Questionnaire schemas
+```text
+Phase 2 - Task 6
+Create answer model
+```
