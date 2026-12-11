@@ -13,8 +13,14 @@ datasource db {
 }
 
 model Movie {
-  id        String   @id @default(cuid())
-  title     String
+  id          String   @id @default(cuid())
+  title       String
+  year        Int
+  certificate String
+  runtime     String
+  rating      Float
+  description String
+
   createdAt DateTime @default(now())
 
   recommendations SessionRecommendation[]
