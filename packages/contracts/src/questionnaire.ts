@@ -1,11 +1,6 @@
 import { z } from 'zod';
+import { answerSchema } from './answer.js';
 
-export const questionnaireSchema = z.object({
-  favoriteMovieAndWhy: z.string().min(1).max(1000),
-
-  releasePreference: z.string().min(1).max(500),
-
-  moodPreference: z.string().min(1).max(500),
-});
+export const questionnaireSchema = answerSchema;
 
 export type QuestionnaireDto = z.infer<typeof questionnaireSchema>;
