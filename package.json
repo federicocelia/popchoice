@@ -1,10 +1,14 @@
 {
   "name": "popchoice",
+  "private": true,
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter api dev",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "keywords": [],
   "author": "",
@@ -17,5 +21,8 @@
     }
   },
   "packageManager": "pnpm@12.29.0",
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
 }
