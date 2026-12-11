@@ -11,3 +11,44 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model Movie {
+  id        String   @id @default(cuid())
+  title     String
+  createdAt DateTime @default(now())
+
+  recommendations SessionRecommendation[]
+}
+
+model RecommendationSession {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  answers        SessionAnswer[]
+  recommendations SessionRecommendation[]
+}
+
+model SessionAnswer {
+  id        String   @id @default(cuid())
+
+  favoriteMovieAndWhy String
+  releasePreference   String
+  moodPreference      String
+
+  sessionId String
+  session   RecommendationSession @relation(fields: [sessionId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model SessionRecommendation {
+  id String @id @default(cuid())
+
+  sessionId String
+  session RecommendationSession @relation(fields: [sessionId], references: [id])
+
+  movieId String
+  movie Movie @relation(fields: [movieId], references: [id])
+
+  createdAt DateTime @default(now())
+}
