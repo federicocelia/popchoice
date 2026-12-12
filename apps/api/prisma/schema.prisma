@@ -27,10 +27,11 @@ model Movie {
 }
 
 model RecommendationSession {
-  id        String   @id @default(cuid())
-  createdAt DateTime @default(now())
+  id              String   @id @default(cuid())
+  createdAt       DateTime @default(now())
+  currentPosition Int      @default(0)
 
-  answers        SessionAnswer[]
+  answers         SessionAnswer[]
   recommendations SessionRecommendation[]
 }
 
@@ -56,5 +57,11 @@ model SessionRecommendation {
   movieId String
   movie Movie @relation(fields: [movieId], references: [id])
 
+  order Int
+  score Float @default(1.0)
+
   createdAt DateTime @default(now())
+
+  @@unique([sessionId, order])
+  @@unique([sessionId, movieId])
 }
