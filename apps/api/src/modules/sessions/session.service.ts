@@ -4,6 +4,21 @@ import { prisma } from '../../lib/prisma.js';
 
 const RECOMMENDATION_QUEUE_LIMIT = 10;
 
+type AdvanceSessionResult =
+  | {
+      status: 'success';
+      data: SessionResponseDto;
+    }
+  | {
+      status: 'not_found';
+    }
+  | {
+      status: 'queue_exhausted';
+    }
+  | {
+      status: 'conflict';
+    };
+
 export async function createSession(answers: Answer): Promise<SessionResponseDto> {
   const validatedAnswers = answerSchema.parse(answers);
 
@@ -117,4 +132,79 @@ export async function getSessionById(sessionId: string): Promise<SessionResponse
       (recommendation) => recommendation.order > session.currentPosition,
     ),
   };
+}
+
+export async function advanceSession(sessionId: string): Promise<AdvanceSessionResult> {
+  return prisma.$transaction(async (tx) => {
+    const session = await tx.recommendationSession.findUnique({
+      where: {
+        id: sessionId,
+      },
+      include: {
+        recommendations: {
+          include: {
+            movie: true,
+          },
+          orderBy: {
+            order: 'asc',
+          },
+        },
+      },
+    });
+
+    if (!session) {
+      return {
+        status: 'not_found',
+      };
+    }
+
+    const nextRecommendation = session.recommendations.find(
+      (recommendation) => recommendation.order > session.currentPosition,
+    );
+
+    if (!nextRecommendation) {
+      return {
+        status: 'queue_exhausted',
+      };
+    }
+
+    const updated = await tx.recommendationSession.updateMany({
+      where: {
+        id: sessionId,
+        currentPosition: session.currentPosition,
+      },
+      data: {
+        currentPosition: nextRecommendation.order,
+      },
+    });
+
+    if (updated.count === 0) {
+      return {
+        status: 'conflict',
+      };
+    }
+
+    const hasNext = session.recommendations.some(
+      (recommendation) => recommendation.order > nextRecommendation.order,
+    );
+
+    return {
+      status: 'success',
+      data: {
+        sessionId: session.id,
+        status: 'advanced',
+        recommendation: {
+          id: nextRecommendation.movie.id,
+          movie: {
+            id: nextRecommendation.movie.id,
+            title: nextRecommendation.movie.title,
+            releaseYear: nextRecommendation.movie.year,
+            overview: nextRecommendation.movie.description,
+          },
+          reason: null,
+        },
+        hasNext,
+      },
+    };
+  });
 }
