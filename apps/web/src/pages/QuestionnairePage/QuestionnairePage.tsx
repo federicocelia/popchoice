@@ -6,7 +6,7 @@ import TextArea from '../../components/TextArea/TextArea';
 
 import styles from './QuestionnairePage.module.css';
 
-import type { Answer } from '@popchoice/contracts';
+import { answerSchema, type Answer } from '@popchoice/contracts';
 
 interface QuestionnairePageProps {
   answers: Answer;
@@ -19,23 +19,30 @@ export default function QuestionnairePage({
   onAnswerChange,
   onSubmit,
 }: QuestionnairePageProps) {
+  const isValid = answerSchema.safeParse(answers).success;
+
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!isValid) {
+      return;
+    }
 
     onSubmit();
   };
-
-  const isValid =
-    answers.favoriteMovieAndWhy.trim().length > 0 &&
-    answers.releasePreference.trim().length > 0 &&
-    answers.moodPreference.trim().length > 0;
 
   return (
     <main className={styles.page}>
       <div className={styles.container}>
         <BrandHeader size="large" />
+        <p id="questionnaire-instructions" className="sr-only">
+          Answer all three questions to get your movie recommendation.
+        </p>
 
-        <form className={styles.form} onSubmit={handleSubmit}>
+        <form
+          className={styles.form}
+          onSubmit={handleSubmit}
+          aria-describedby="questionnaire-instructions"
+        >
           <TextArea
             id="favorite-movie"
             label="What's your favorite movie and why?"

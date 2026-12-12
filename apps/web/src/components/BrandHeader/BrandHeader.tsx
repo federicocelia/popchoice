@@ -10,7 +10,7 @@ export default function BrandHeader({ size = 'large' }: BrandHeaderProps) {
       <div className={styles.logoContainer}>
         <img src="/popChoice.icon.svg" alt="" className={styles.logo} />
       </div>
-
+      <h1 className="sr-only">Find your next favorite movie</h1>
       <span className={styles.wordmark}>PopChoice</span>
     </header>
   );
