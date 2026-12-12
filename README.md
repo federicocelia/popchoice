@@ -1,64 +1,53 @@
 # PopChoice
 
-PopChoice is a movie recommendation application under development in a pnpm full-stack monorepo. The project currently provides a React frontend scaffold, an Express API with a health endpoint, shared validation contracts, and a PostgreSQL database managed with Docker Compose and Prisma.
+PopChoice is a full-stack movie recommendation application built with React, TypeScript, Express, PostgreSQL, and Prisma in a pnpm monorepo. Users answer a short questionnaire and receive movie recommendations from a persisted session queue.
 
-> **Status:** Foundation and contracts are established. Database migrations are defined and have been applied locally. A development movie seed script is implemented; successful execution and record counts should be verified before marking Task 11 complete. The questionnaire UI, recommendation engine, and end-to-end flow are not yet implemented.
+> **Project status:** Roadmap Tasks 1–21 have been implemented. The frontend screens exist, and the API supports session creation, recovery, and advancing through a deterministic recommendation queue. **Frontend-to-API integration (Task 22) is next.** Recommendations are currently deterministic rather than personalized; the end-to-end browser flow is not yet connected.
 
 ## Roadmap progress
 
-### Phase 1: Foundation
+- [ ] **Task 22: Connect frontend to API**: questionnaire submission → recommendation page → next recommendation.
 
-- [x] Task 1: pnpm monorepo with `apps/web`, `apps/api`, and `packages/contracts`
-- [x] Task 2: Vite, React, and TypeScript frontend scaffold
-- [x] Task 3: Express API and health endpoint
-- [x] Task 4: ESLint, Prettier, and strict TypeScript configuration
-
-### Phase 2: Contracts
-
-- [x] Task 5: Shared questionnaire and session contracts
-- [x] Task 6: Shared answer schema for `favoriteMovieAndWhy`, `releasePreference`, and `moodPreference`
-
-### Phase 3: Database
-
-- [x] Task 7: Docker Compose service for PostgreSQL 17
-- [x] Task 8: Prisma 7 configuration
-- [x] Task 9: Initial four-model Prisma schema
-- [x] Task 10: Initial migration and movie-field migration (applied locally)
-- [ ] Task 11: Seed development movies (script prepared; confirm successful run and database contents)
-
-**Next checkpoint:** PostgreSQL is running and seeded. UI work belongs to Phase 4 after the database checkpoint.
+Automated tests, external movie catalogue integration, personalized ranking, and deployment are **not part of the current completed implementation**.
 
 ## Technology stack
 
-| Area                      | Technology                              |
-| ------------------------- | --------------------------------------- |
-| Frontend                  | React, TypeScript, Vite                 |
-| Backend                   | Node.js, Express, TypeScript            |
-| Shared contracts          | TypeScript, Zod                         |
-| Database                  | PostgreSQL 17                           |
-| Database environment      | Docker Compose with a persistent volume |
-| ORM and migrations        | Prisma 7                                |
-| PostgreSQL client adapter | `@prisma/adapter-pg`, `pg`              |
-| Package management        | pnpm workspace                          |
-| Code quality              | ESLint, Prettier, strict TypeScript     |
+| Area               | Technology                              |
+| ------------------ | --------------------------------------- |
+| Frontend           | React, TypeScript, Vite, CSS Modules    |
+| Backend            | Node.js, Express 5, TypeScript          |
+| Shared contracts   | TypeScript, Zod                         |
+| Database           | PostgreSQL 17                           |
+| ORM                | Prisma 7 with PostgreSQL driver adapter |
+| Local database     | Docker Compose with persistent volume   |
+| Package management | pnpm workspace                          |
+| Code quality       | ESLint, Prettier, strict TypeScript     |
 
 ## Architecture
 
-- `apps/web`: frontend application scaffold. It is not yet connected to the API.
-- `apps/api`: Express server, health endpoint, Prisma schema, migrations, and seed script.
-- `packages/contracts`: shared Zod schemas and inferred TypeScript types consumed by frontend and backend.
-- Docker Compose runs the PostgreSQL server; Prisma connects to it from the API workspace.
+The repository is organized by application and shared package:
 
-The intended application flow is **React → Express API → Prisma → PostgreSQL**. The database and API scaffolding exist, but the movie recommendation flow is not yet wired together.
+- **`apps/web`**: questionnaire and recommendation screens, shared UI components, and design tokens. Currently uses mock data rather than live API requests.
+- **`apps/api`**: Express HTTP API, feature-based routes/controllers/services, validation and error middleware, and Prisma access.
+- **`packages/contracts`**: shared answer validation and API response types.
+
+Backend request flow:
+
+`HTTP request → route → validation middleware (where applicable) → controller → service → Prisma → PostgreSQL`
+
+- **Routes** map URLs and HTTP methods to controllers.
+- **Controllers** handle HTTP input and translate service outcomes into responses.
+- **Services** implement session creation, recovery, and queue advancement.
+- **Middleware** centralizes session ID validation and error handling.
+- **Prisma** persists sessions, answers, and ordered movie references.
+
+The session queue currently contains **up to 10 movies**, selected deterministically by movie ID. Questionnaire answers are saved, but **do not yet affect recommendation ranking**. Each session stores movie references and queue metadata, not duplicate movie descriptions.
 
 ## Project structure
 
 ```text
 popchoice/
 ├── .env.example
-├── .gitignore
-├── .prettierignore
-├── .prettierrc.json
 ├── docker-compose.yml
 ├── package.json
 ├── pnpm-lock.yaml
@@ -66,64 +55,74 @@ popchoice/
 ├── README.md
 ├── apps/
 │   ├── api/
-│   │   ├── .gitignore
-│   │   ├── eslint.config.js
-│   │   ├── package.json
-│   │   ├── prisma7.config.ts
-│   │   ├── tsconfig.json
 │   │   ├── prisma/
 │   │   │   ├── schema.prisma
 │   │   │   ├── seed.ts
 │   │   │   └── migrations/
-│   │   │       ├── migration_lock.toml
-│   │   │       ├── 20261211215636_init/migration.sql
-│   │   │       └── 20261211220553_add_movie_fields/migration.sql
+│   │   ├── prisma7.config.ts
 │   │   └── src/
 │   │       ├── app.ts
 │   │       ├── server.ts
-│   │       └── modules/health/health.routes.ts
+│   │       ├── lib/prisma.ts
+│   │       ├── middleware/
+│   │       │   ├── error.middleware.ts
+│   │       │   └── validation.middleware.ts
+│   │       └── modules/
+│   │           ├── health/
+│   │           │   ├── health.controller.ts
+│   │           │   └── health.routes.ts
+│   │           ├── recommendations/
+│   │           │   └── deterministic.provider.ts
+│   │           └── sessions/
+│   │               ├── session.controller.ts
+│   │               ├── session.routes.ts
+│   │               └── session.service.ts
 │   └── web/
-│       ├── index.html
-│       ├── package.json
-│       ├── vite.config.ts
-│       ├── public/favicon.svg
+│       ├── public/
 │       └── src/
+│           ├── components/
+│           │   ├── BrandHeader/
+│           │   ├── ErrorState/
+│           │   ├── LoadingState/
+│           │   ├── PrimaryButton/
+│           │   └── TextArea/
+│           ├── pages/
+│           │   ├── QuestionnairePage/
+│           │   └── RecommendationPage/
+│           ├── styles/token.css
 │           ├── App.tsx
-│           ├── App.css
-│           ├── index.css
 │           └── main.tsx
 └── packages/
     └── contracts/
-        ├── package.json
-        ├── tsconfig.json
         └── src/
-            ├── index.ts
             ├── answer.ts
             ├── questionnaire.ts
-            └── session.ts
+            ├── session.ts
+            └── index.ts
 ```
 
-Generated dependencies, build output, and Prisma client files are omitted from this overview.
+Generated Prisma Client files, dependencies, and build outputs are omitted.
 
 ## Database models
 
-The Prisma schema defines four models:
+| Model                   | Purpose                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `Movie`                 | Stores movie metadata, including title, year, certificate, runtime, rating, and description. |
+| `RecommendationSession` | Stores session ID, creation time, and `currentPosition` (initially `0`).                     |
+| `SessionAnswer`         | Stores the three questionnaire answers linked to a session.                                  |
+| `SessionRecommendation` | Links a session to a movie with queue `order` and `score`.                                   |
 
-- **Movie:** `id`, `title`, `year`, `certificate`, `runtime`, `rating`, `description`, `createdAt`; relates to session recommendations.
-- **RecommendationSession:** `id`, `createdAt`; relates to answers and recommendations.
-- **SessionAnswer:** `id`, the three questionnaire answer fields, `sessionId`, and `createdAt`.
-- **SessionRecommendation:** `id`, `sessionId`, `movieId`, and `createdAt`; relates a session to a movie.
-
-The initial migration creates the four tables and foreign keys. A subsequent migration adds movie metadata columns. No recommendation scoring or queue logic has been implemented yet.
+Queue positions and recommendation records persist across API restarts. A recovery request reads the current position without advancing it. The next endpoint advances the stored position when another recommendation is available.
 
 ## Local development
 
 ### Prerequisites
 
-- Node.js and pnpm
+- Node.js (the project has been developed with Node.js 24)
+- pnpm
 - Docker Desktop with the Docker engine running
 
-Run commands from the **repository root** unless noted otherwise.
+Run commands from the **repository root** unless another directory is specified.
 
 ### 1. Install dependencies
 
@@ -131,20 +130,20 @@ Run commands from the **repository root** unless noted otherwise.
 pnpm install
 ```
 
-### 2. Configure private environment variables
+### 2. Configure environment variables
 
-Create a local `.env` at the repository root using `.env.example` as a template:
+Create `.env` in the repository root, using `.env.example` as the template. It must provide the PostgreSQL settings expected by `docker-compose.yml` and the API's `DATABASE_URL`.
 
 ```env
 POSTGRES_DB=your_database_name
 POSTGRES_USER=your_database_user
 POSTGRES_PASSWORD=your_private_password
-DATABASE_URL="postgresql://your_database_user:your_private_password@localhost:5433/your_database_name"
+DATABASE_URL="postgresql://your_database_user:your_private_password@localhost:YOUR_HOST_PORT/your_database_name"
 ```
 
-The development Docker Compose configuration publishes PostgreSQL on **host port 5433**, forwarded to port **5432** inside the container. The `DATABASE_URL` must use port 5433 when connecting from Windows. If the password contains reserved URL characters, URL-encode it in `DATABASE_URL`.
+Replace `YOUR_HOST_PORT` with the **host port published in your actual `docker-compose.yml`**. The container's internal PostgreSQL port and the host port may differ. URL-encode reserved characters in the password when constructing `DATABASE_URL`.
 
-**Never commit `.env` or real credentials.** `.env.example` is a placeholder-only template. Keep its port aligned with `docker-compose.yml`.
+**Never commit `.env` or real credentials.** Only commit placeholder values in `.env.example`.
 
 ### 3. Start PostgreSQL
 
@@ -153,103 +152,138 @@ docker compose up -d
 docker compose ps
 ```
 
-The database uses a named volume so its data persists across ordinary container restarts. **Do not use `docker compose down -v` unless you deliberately intend to delete the local database volume and its data.**
+The database uses a persistent Docker volume. **Do not run `docker compose down -v` unless you intend to delete local database data.**
 
-### 4. Check Prisma schema and migration status
+### 4. Prepare Prisma
+
+From the repository root:
 
 ```powershell
 cd apps/api
 pnpm prisma validate
-pnpm prisma migrate status
-```
-
-To apply existing migrations to a newly created local database, use:
-
-```powershell
 pnpm prisma migrate deploy
-```
-
-To generate the Prisma Client after schema changes:
-
-```powershell
 pnpm prisma generate
 ```
 
-The generated client is configured in `prisma/schema.prisma` and is not committed.
+`migrate deploy` applies existing migrations. It does not create new ones.
 
-### 5. Seed development movies
+### 5. Seed and inspect development movies
 
 From `apps/api`:
 
 ```powershell
 pnpm prisma db seed
-```
-
-The seed script at `apps/api/prisma/seed.ts` contains **30 development movie entries** and uses the PostgreSQL driver adapter. The original roadmap target is 10–20 development movies; the current seed dataset exceeds that target. Verify the actual inserted count after running the command. The current `createMany` implementation does not automatically prevent duplicate inserts on repeated runs.
-
-To inspect records in a browser:
-
-```powershell
 pnpm prisma studio
 ```
 
-Open the local address printed by Prisma Studio. Studio is a database inspection/editing interface, not the application frontend.
+The seed script supplies development movies for the deterministic queue. Check the `Movie` table in Prisma Studio to confirm the records in your local database. Review the seed script before rerunning it on a database containing existing data.
 
 ### 6. Start the API
 
-From the repository root (in a separate terminal):
+From `apps/api`, in its own terminal:
 
 ```powershell
-pnpm --filter api dev
+pnpm dev
 ```
 
-The API has previously been run on port **4000**.
+The API development script loads the repository-root `.env` using Node's `--env-file` option, then starts `tsx` in watch mode. The API has been tested locally on **port 4000**; use the port printed by your server if configured differently.
 
 ### 7. Start the frontend
 
-From the repository root (in another terminal):
+From the repository root, in another terminal:
 
 ```powershell
-pnpm --filter web dev
+cd apps/web
+pnpm dev
 ```
 
-Vite typically serves the frontend on port **5173** unless that port is occupied or the Vite configuration specifies otherwise. Use the address printed in the terminal.
+Use the local URL printed by Vite (typically port `5173`). The frontend screens are not yet connected to the API.
 
-## Available API endpoint
+## API endpoints
 
-```http
-GET /api/v1/health
+The following endpoints are implemented under `/api/v1`:
+
+| Method | Path                                       | Purpose                                                                                 |
+| ------ | ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `GET`  | `/health`                                  | Check API availability.                                                                 |
+| `POST` | `/recommendation-sessions`                 | Validate answers, create a session, and persist its deterministic recommendation queue. |
+| `GET`  | `/recommendation-sessions/:sessionId`      | Recover the current recommendation without changing the queue position.                 |
+| `POST` | `/recommendation-sessions/:sessionId/next` | Advance to the next persisted recommendation.                                           |
+
+### Create a session
+
+With the API running, use PowerShell:
+
+```powershell
+$body = @{
+    favoriteMovieAndWhy = "Inception because I enjoy science fiction"
+    releasePreference = "Any"
+    moodPreference = "Happy"
+} | ConvertTo-Json
+
+$session = Invoke-RestMethod `
+    -Method Post `
+    -Uri "http://localhost:4000/api/v1/recommendation-sessions" `
+    -ContentType "application/json" `
+    -Body $body
+
+$session
 ```
 
-Expected response from the existing health route:
+The response includes `sessionId`, `status`, `recommendation`, and `hasNext`. Keep the returned ID for subsequent requests:
 
-```json
-{
-  "status": "ok"
-}
+```powershell
+$sessionId = $session.sessionId
 ```
 
-No questionnaire submission or recommendation endpoints are implemented yet.
+### Recover a session
 
-## Shared contracts
+```powershell
+Invoke-RestMethod `
+    -Method Get `
+    -Uri "http://localhost:4000/api/v1/recommendation-sessions/$sessionId"
+```
 
-`packages/contracts` provides the shared questionnaire/answer validation schema and session contract exports. The three answer fields are:
+### Advance to the next recommendation
 
-- `favoriteMovieAndWhy`
-- `releasePreference`
-- `moodPreference`
+```powershell
+Invoke-RestMethod `
+    -Method Post `
+    -Uri "http://localhost:4000/api/v1/recommendation-sessions/$sessionId/next"
+```
 
-Both applications depend on `@popchoice/contracts` through the pnpm workspace.
+### API response behavior
+
+- `201 Created`: session created.
+- `200 OK`: session recovered or recommendation advanced.
+- `400 Bad Request`: invalid questionnaire answers or invalid session ID.
+- `404 Not Found`: session does not exist.
+- `409 Conflict`: queue exhausted or detected position conflict.
+- `500 Internal Server Error`: unexpected server error.
+
+The API uses shared session response types from `@popchoice/contracts`.
 
 ## Code quality
 
-The repository includes ESLint, Prettier, and TypeScript configuration. Root formatting commands include:
+From the repository root:
 
 ```powershell
 pnpm format:check
-pnpm format
 ```
 
-## Roadmap boundary
+From `apps/api`:
 
-The next milestone is **Task 11: verify that the development movie seed runs and the PostgreSQL `Movie` table contains the expected records**. Subsequent Phase 4 tasks cover Figma assets, design tokens, shared UI components, and mock-data questionnaire/recommendation screens. They have not been started in this README's documented state.
+```powershell
+pnpm exec tsc --noEmit
+pnpm exec eslint src
+```
+
+These are local verification commands, not a claim that automated tests have been implemented. The API has been exercised manually with PowerShell and Prisma Studio.
+
+## Next milestone
+
+**Task 22: Connect the existing frontend screens to the API.** The intended user flow is:
+
+`Questionnaire → Submit → Recommendation page → Go Again`
+
+The backend session endpoints already exist. Frontend integration and subsequent roadmap phases remain outside the currently completed scope.
