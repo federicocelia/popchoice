@@ -1,62 +1,66 @@
-import './App.css';
 import { useState } from 'react';
 
-import BrandHeader from './components/BrandHeader/BrandHeader';
-import PrimaryButton from './components/PrimaryButton/PrimaryButton';
-import TextArea from './components/TextArea/TextArea';
-import LoadingState from './components/LoadingState/LoadingState';
-import ErrorState from './components/ErrorState/ErrorState';
+import QuestionnairePage from './pages/QuestionnairePage/QuestionnairePage';
+import type { Answer } from '@popchoice/contracts';
+
+import RecommendationPage from './pages/RecommendationPage/RecommendationPage';
+import type { MovieDto } from '@popchoice/contracts';
+
+type Page = 'questionnaire' | 'recommendation';
+
+const initialAnswers: Answer = {
+  favoriteMovieAndWhy: '',
+  releasePreference: '',
+  moodPreference: '',
+};
+
+// Development-only mock data.
+// This is not generated from questionnaire answers.
+const mockMovie: MovieDto = {
+  id: 'mock-school-of-rock',
+  title: 'School of Rock',
+  releaseYear: 2003,
+  overview:
+    'A wannabe rock musician becomes a substitute teacher and forms a rock band with his students.',
+};
 
 function App() {
-  const [answer, setAnswer] = useState('');
-  const [showLoading, setShowLoading] = useState(false);
-  const [showError, setShowError] = useState(false);
+  const [page, setPage] = useState<Page>('questionnaire');
+
+  const [answers, setAnswers] = useState<Answer>(initialAnswers);
+
+  const handleAnswerChange = (field: keyof Answer, value: string) => {
+    setAnswers((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  };
+
+  const handleSubmit = () => {
+    const allAnswered = Object.values(answers).every((answer) => answer.trim().length > 0);
+
+    if (!allAnswered) {
+      return;
+    }
+
+    setPage('recommendation');
+  };
+
+  const handleGoAgain = () => {
+    setAnswers({ ...initialAnswers });
+    setPage('questionnaire');
+  };
+
+  if (page === 'recommendation') {
+    return <RecommendationPage movie={mockMovie} onGoAgain={handleGoAgain} />;
+  }
 
   return (
-    <main
-      style={{
-        maxWidth: '480px',
-        margin: '0 auto',
-        padding: '32px 24px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '32px',
-      }}
-    >
-      <BrandHeader />
-
-      <TextArea
-        id="favorite-movie"
-        label="What's your favorite movie and why?"
-        value={answer}
-        onChange={setAnswer}
-        placeholder="Tell us about your favorite movie..."
-      />
-
-      <PrimaryButton
-        onClick={() => {
-          setShowLoading(!showLoading);
-          setShowError(false);
-        }}
-      >
-        Test Loading
-      </PrimaryButton>
-
-      <PrimaryButton
-        onClick={() => {
-          setShowError(!showError);
-          setShowLoading(false);
-        }}
-      >
-        Test Error
-      </PrimaryButton>
-
-      {showLoading && <LoadingState message="Finding your movie..." />}
-
-      {showError && (
-        <ErrorState message="Something went wrong." onRetry={() => setShowError(false)} />
-      )}
-    </main>
+    <QuestionnairePage
+      answers={answers}
+      onAnswerChange={handleAnswerChange}
+      onSubmit={handleSubmit}
+    />
   );
 }
 
