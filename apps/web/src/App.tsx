@@ -1,10 +1,16 @@
 import { useState } from 'react';
 
-import QuestionnairePage from './pages/QuestionnairePage/QuestionnairePage';
-import type { Answer } from '@popchoice/contracts';
+import { answerSchema, type Answer, type SessionResponseDto } from '@popchoice/contracts';
 
+import QuestionnairePage from './pages/QuestionnairePage/QuestionnairePage';
 import RecommendationPage from './pages/RecommendationPage/RecommendationPage';
-import type { MovieDto } from '@popchoice/contracts';
+
+import {
+  createRecommendationSession,
+  advanceRecommendationSession,
+  getRecommendationSession,
+  SessionApiError,
+} from './services/session.api';
 
 type Page = 'questionnaire' | 'recommendation';
 
@@ -14,20 +20,18 @@ const initialAnswers: Answer = {
   moodPreference: '',
 };
 
-// Development-only mock data.
-// This is not generated from questionnaire answers.
-const mockMovie: MovieDto = {
-  id: 'mock-school-of-rock',
-  title: 'School of Rock',
-  releaseYear: 2003,
-  overview:
-    'A wannabe rock musician becomes a substitute teacher and forms a rock band with his students.',
-};
-
 function App() {
   const [page, setPage] = useState<Page>('questionnaire');
 
   const [answers, setAnswers] = useState<Answer>(initialAnswers);
+
+  const [session, setSession] = useState<SessionResponseDto | null>(null);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAdvancing, setIsAdvancing] = useState(false);
+
+  const [error, setError] = useState<string | null>(null);
+  const [recommendationError, setRecommendationError] = useState<string | null>(null);
 
   const handleAnswerChange = (field: keyof Answer, value: string) => {
     setAnswers((previous) => ({
@@ -36,23 +40,87 @@ function App() {
     }));
   };
 
-  const handleSubmit = () => {
-    const allAnswered = Object.values(answers).every((answer) => answer.trim().length > 0);
+  // Create a session and display the first recommendation.
+  const handleSubmit = async () => {
+    if (isSubmitting) return;
 
-    if (!allAnswered) {
+    const validation = answerSchema.safeParse(answers);
+
+    if (!validation.success) {
+      setError('Please complete all three questions correctly.');
       return;
     }
 
-    setPage('recommendation');
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const createdSession = await createRecommendationSession(validation.data);
+
+      if (!createdSession.recommendation) {
+        setError('No recommendations are currently available.');
+        return;
+      }
+
+      setSession(createdSession);
+      setRecommendationError(null);
+      setPage('recommendation');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleGoAgain = () => {
-    setAnswers({ ...initialAnswers });
-    setPage('questionnaire');
+  // Advance the existing session to its next recommendation.
+  const handleGoAgain = async () => {
+    if (!session || isAdvancing || !session.hasNext) return;
+
+    setIsAdvancing(true);
+    setRecommendationError(null);
+
+    try {
+      const updatedSession = await advanceRecommendationSession(session.sessionId);
+
+      setSession(updatedSession);
+    } catch (err) {
+      if (err instanceof SessionApiError && err.status === 409) {
+        if (err.message === 'No more recommendations available') {
+          setSession((previous) => (previous ? { ...previous, hasNext: false } : previous));
+
+          setRecommendationError('You have reached the end of the recommendation list.');
+        } else {
+          // A concurrent request may have changed the queue position.
+          // Recover the current state instead of advancing again.
+          try {
+            const recoveredSession = await getRecommendationSession(session.sessionId);
+
+            setSession(recoveredSession);
+            setRecommendationError('Your recommendation session has been updated.');
+          } catch {
+            setRecommendationError('Unable to recover your session. Please try again.');
+          }
+        }
+      } else {
+        setRecommendationError(
+          err instanceof Error ? err.message : 'Unable to load the next recommendation.',
+        );
+      }
+    } finally {
+      setIsAdvancing(false);
+    }
   };
 
-  if (page === 'recommendation') {
-    return <RecommendationPage movie={mockMovie} onGoAgain={handleGoAgain} />;
+  if (page === 'recommendation' && session?.recommendation) {
+    return (
+      <RecommendationPage
+        movie={session.recommendation.movie}
+        onGoAgain={handleGoAgain}
+        isAdvancing={isAdvancing}
+        hasNext={session.hasNext}
+        error={recommendationError}
+      />
+    );
   }
 
   return (
@@ -60,6 +128,8 @@ function App() {
       answers={answers}
       onAnswerChange={handleAnswerChange}
       onSubmit={handleSubmit}
+      isSubmitting={isSubmitting}
+      error={error}
     />
   );
 }

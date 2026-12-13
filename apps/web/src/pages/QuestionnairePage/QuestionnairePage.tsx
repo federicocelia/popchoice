@@ -3,6 +3,7 @@ import type { SubmitEvent } from 'react';
 import BrandHeader from '../../components/BrandHeader/BrandHeader';
 import PrimaryButton from '../../components/PrimaryButton/PrimaryButton';
 import TextArea from '../../components/TextArea/TextArea';
+import ErrorState from '../../components/ErrorState/ErrorState';
 
 import styles from './QuestionnairePage.module.css';
 
@@ -12,18 +13,23 @@ interface QuestionnairePageProps {
   answers: Answer;
   onAnswerChange: (field: keyof Answer, value: string) => void;
   onSubmit: () => void;
+  isSubmitting: boolean;
+  error: string | null;
 }
 
 export default function QuestionnairePage({
   answers,
   onAnswerChange,
   onSubmit,
+  isSubmitting,
+  error,
 }: QuestionnairePageProps) {
   const isValid = answerSchema.safeParse(answers).success;
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!isValid) {
+
+    if (!isValid || isSubmitting) {
       return;
     }
 
@@ -34,6 +40,7 @@ export default function QuestionnairePage({
     <main className={styles.page}>
       <div className={styles.container}>
         <BrandHeader size="large" />
+
         <p id="questionnaire-instructions" className="sr-only">
           Answer all three questions to get your movie recommendation.
         </p>
@@ -70,8 +77,14 @@ export default function QuestionnairePage({
             required
           />
 
+          {error && <ErrorState message={error} onRetry={onSubmit} />}
+
           <div className={styles.actions}>
-            <PrimaryButton type="submit" disabled={!isValid}>
+            <PrimaryButton
+              type="submit"
+              disabled={!isValid || isSubmitting}
+              isLoading={isSubmitting}
+            >
               Let's Go
             </PrimaryButton>
           </div>
