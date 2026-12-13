@@ -1,4 +1,4 @@
-import type { Answer, SessionResponseDto } from '@popchoice/contracts';
+import { sessionResponseSchema, type Answer, type SessionResponseDto } from '@popchoice/contracts';
 
 const API_BASE = '/api/v1/recommendation-sessions';
 
@@ -35,7 +35,9 @@ async function handleResponse(response: Response): Promise<SessionResponseDto> {
     throw new SessionApiError(message, response.status);
   }
 
-  return (await response.json()) as SessionResponseDto;
+  const data: unknown = await response.json();
+
+  return sessionResponseSchema.parse(data);
 }
 
 // POST: Create a new recommendation session

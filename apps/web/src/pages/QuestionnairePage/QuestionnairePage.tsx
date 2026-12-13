@@ -77,7 +77,9 @@ export default function QuestionnairePage({
             required
           />
 
-          {error && <ErrorState message={error} onRetry={onSubmit} />}
+          {error && (
+            <ErrorState message={error} onRetry={isValid && !isSubmitting ? onSubmit : undefined} />
+          )}
 
           <div className={styles.actions}>
             <PrimaryButton

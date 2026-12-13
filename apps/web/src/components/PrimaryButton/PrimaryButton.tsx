@@ -15,7 +15,13 @@ export default function PrimaryButton({
   ...props
 }: PrimaryButtonProps) {
   return (
-    <button {...props} type={type} className={styles.button} disabled={disabled || isLoading}>
+    <button
+      {...props}
+      type={type}
+      className={styles.button}
+      disabled={disabled || isLoading}
+      aria-busy={isLoading}
+    >
       {isLoading ? 'Loading...' : children}
     </button>
   );
