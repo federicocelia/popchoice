@@ -3,9 +3,16 @@ import type { Request, Response } from 'express';
 import { answerSchema } from '@popchoice/contracts';
 
 import { createSession, getSessionById, advanceSession } from './session.service.js';
+import { sanitizePlainText } from '../../lib/sanitize.js';
 
 export async function createSessionController(req: Request, res: Response): Promise<void> {
-  const answers = answerSchema.parse(req.body);
+  const validatedAnswers = answerSchema.parse(req.body);
+
+  const answers = answerSchema.parse({
+    favoriteMovieAndWhy: sanitizePlainText(validatedAnswers.favoriteMovieAndWhy),
+    releasePreference: sanitizePlainText(validatedAnswers.releasePreference),
+    moodPreference: sanitizePlainText(validatedAnswers.moodPreference),
+  });
 
   const session = await createSession(answers);
 
