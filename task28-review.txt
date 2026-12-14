@@ -1,0 +1,227 @@
+﻿# PopChoice Task 28 - Configuration Review
+
+========================================
+FILE: apps/api/package.json
+========================================
+
+{
+  "name": "api",
+  "private": true,
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node --env-file=../../.env --import tsx --watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@popchoice/contracts": "workspace:*",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "sanitize-html": "^2.18.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/sanitize-html": "^2.16.2",
+    "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prisma": "^7.10.1",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
+
+========================================
+FILE: apps/api/tsconfig.json
+========================================
+
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}
+
+========================================
+FILE: apps/api/vitest.config.ts
+========================================
+
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    environment: 'node',
+
+    clearMocks: true,
+
+    include: ['src/**/*.test.ts'],
+
+    coverage: {
+      provider: 'v8',
+
+      enabled: true,
+
+      reporter: ['text', 'html'],
+
+      include: ['src/**/*.ts'],
+
+      exclude: [
+        '**/*.test.ts',
+
+        // Prisma-generated code is not application logic.
+        'src/generated/**',
+      ],
+
+      thresholds: {
+        statements: 100,
+        branches: 100,
+        functions: 100,
+        lines: 100,
+      },
+    },
+  },
+});
+
+========================================
+FILE: apps/api/src/app.ts
+========================================
+
+import express from 'express';
+import cors from 'cors';
+
+import healthRouter from './modules/health/health.routes.js';
+import sessionRouter from './modules/sessions/session.routes.js';
+
+import { errorMiddleware } from './middleware/error.middleware.js';
+
+const app = express();
+
+// Prevent Express from exposing its framework identification.
+app.disable('x-powered-by');
+
+app.use(cors());
+
+app.use(express.json({ limit: '10kb' }));
+
+app.use('/api/v1/health', healthRouter);
+
+app.use('/api/v1/recommendation-sessions', sessionRouter);
+
+app.use(errorMiddleware);
+
+export default app;
+
+========================================
+FILE: apps/api/src/server.ts
+========================================
+
+import app from './app.js';
+
+const PORT = 4000;
+
+app.listen(PORT, () => {
+  console.log(`API running on port ${PORT}`);
+});
+
+========================================
+FILE: apps/api/src/modules/recommendations/deterministic.provider.ts
+========================================
+
+import type { MovieDto } from '@popchoice/contracts';
+
+import { prisma } from '../../lib/prisma.js';
+
+export async function getDeterministicRecommendation(): Promise<MovieDto | null> {
+  const movie = await prisma.movie.findFirst({
+    orderBy: {
+      id: 'asc',
+    },
+  });
+
+  if (!movie) {
+    return null;
+  }
+
+  return {
+    id: movie.id,
+    title: movie.title,
+    releaseYear: movie.year,
+    overview: movie.description,
+  };
+}
+
+========================================
+FILE: .env.example
+========================================
+
+POSTGRES_DB=your_database_name
+POSTGRES_USER=your_database_user
+POSTGRES_PASSWORD=your_database_password
+DATABASE_URL="postgresql://your_database_user:your_database_password@localhost:5432/your_database_name"
+
+========================================
+FILE: package.json
+========================================
+
+{
+  "name": "popchoice",
+  "private": true,
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter api dev",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.29.0",
+  "type": "module",
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3"
+  }
+}
