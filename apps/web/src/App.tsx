@@ -12,7 +12,8 @@ import {
   SessionApiError,
 } from './services/session.api';
 
-type Page = 'questionnaire' | 'recommendation';
+import { useSessionRecovery } from './hooks/useSessionRecovery';
+import { saveSessionId } from './lib/sessionStorage';
 
 const initialAnswers: Answer = {
   favoriteMovieAndWhy: '',
@@ -21,10 +22,9 @@ const initialAnswers: Answer = {
 };
 
 function App() {
-  const [page, setPage] = useState<Page>('questionnaire');
+  const { recoveredSession, recoveryStatus, retryRecovery } = useSessionRecovery();
 
   const [answers, setAnswers] = useState<Answer>(initialAnswers);
-
   const [session, setSession] = useState<SessionResponseDto | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,6 +32,9 @@ function App() {
 
   const [error, setError] = useState<string | null>(null);
   const [recommendationError, setRecommendationError] = useState<string | null>(null);
+
+  // A newly created or advanced session takes precedence over recovered state.
+  const activeSession = session ?? recoveredSession;
 
   const handleAnswerChange = (field: keyof Answer, value: string) => {
     setAnswers((previous) => ({
@@ -62,9 +65,10 @@ function App() {
         return;
       }
 
+      saveSessionId(createdSession.sessionId);
+
       setSession(createdSession);
       setRecommendationError(null);
-      setPage('recommendation');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
@@ -74,28 +78,30 @@ function App() {
 
   // Advance the existing session to its next recommendation.
   const handleGoAgain = async () => {
-    if (!session || isAdvancing || !session.hasNext) return;
+    if (!activeSession || isAdvancing || !activeSession.hasNext) return;
 
     setIsAdvancing(true);
     setRecommendationError(null);
 
     try {
-      const updatedSession = await advanceRecommendationSession(session.sessionId);
+      const updatedSession = await advanceRecommendationSession(activeSession.sessionId);
 
       setSession(updatedSession);
     } catch (err) {
       if (err instanceof SessionApiError && err.status === 409) {
         if (err.message === 'No more recommendations available') {
-          setSession((previous) => (previous ? { ...previous, hasNext: false } : previous));
+          setSession({
+            ...activeSession,
+            hasNext: false,
+          });
 
           setRecommendationError('You have reached the end of the recommendation list.');
         } else {
-          // A concurrent request may have changed the queue position.
-          // Recover the current state instead of advancing again.
+          // Recover the current position after a concurrent update.
           try {
-            const recoveredSession = await getRecommendationSession(session.sessionId);
+            const recovered = await getRecommendationSession(activeSession.sessionId);
 
-            setSession(recoveredSession);
+            setSession(recovered);
             setRecommendationError('Your recommendation session has been updated.');
           } catch {
             setRecommendationError('Unable to recover your session. Please try again.');
@@ -111,13 +117,35 @@ function App() {
     }
   };
 
-  if (page === 'recommendation' && session?.recommendation) {
+  // Wait until the initial recovery check finishes.
+  if (recoveryStatus === 'checking') {
+    return (
+      <main>
+        <p role="status">Recovering your recommendation session...</p>
+      </main>
+    );
+  }
+
+  // Keep the stored session ID so recovery can be retried.
+  if (recoveryStatus === 'failed') {
+    return (
+      <main>
+        <p role="alert">Unable to recover your recommendation session.</p>
+
+        <button type="button" onClick={retryRecovery}>
+          Try Again
+        </button>
+      </main>
+    );
+  }
+
+  if (activeSession?.recommendation) {
     return (
       <RecommendationPage
-        movie={session.recommendation.movie}
+        movie={activeSession.recommendation.movie}
         onGoAgain={handleGoAgain}
         isAdvancing={isAdvancing}
-        hasNext={session.hasNext}
+        hasNext={activeSession.hasNext}
         error={recommendationError}
       />
     );

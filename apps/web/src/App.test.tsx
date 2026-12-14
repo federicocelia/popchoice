@@ -70,7 +70,7 @@ function createDeferred<T>() {
 // Fill out the actual questionnaire.
 async function fillQuestionnaire(user: ReturnType<typeof userEvent.setup>) {
   await user.type(
-    screen.getByRole('textbox', {
+    await screen.findByRole('textbox', {
       name: /favorite movie and why/i,
     }),
     validAnswers.favoriteMovieAndWhy,
@@ -93,6 +93,7 @@ async function fillQuestionnaire(user: ReturnType<typeof userEvent.setup>) {
 
 describe('PopChoice questionnaire submission', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     mockedCreateSession.mockReset();
     mockedAdvanceSession.mockReset();
     mockedGetSession.mockReset();
@@ -103,7 +104,7 @@ describe('PopChoice questionnaire submission', () => {
 
     render(<App />);
 
-    const submitButton = screen.getByRole('button', {
+    const submitButton = await screen.findByRole('button', {
       name: /let's go/i,
     });
 

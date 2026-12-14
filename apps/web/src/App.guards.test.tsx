@@ -109,6 +109,7 @@ function createDeferred<T>() {
 
 describe('App defensive guards', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     mockedCreateSession.mockReset();
     mockedAdvanceSession.mockReset();
   });
@@ -122,7 +123,7 @@ describe('App defensive guards', () => {
 
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Fill answers' }));
+    await user.click(await screen.findByRole('button', { name: 'Fill answers' }));
 
     await user.click(screen.getByRole('button', { name: 'Submit directly' }));
 
@@ -151,7 +152,7 @@ describe('App defensive guards', () => {
 
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Fill answers' }));
+    await user.click(await screen.findByRole('button', { name: 'Fill answers' }));
 
     await user.click(screen.getByRole('button', { name: 'Submit directly' }));
 
@@ -184,7 +185,7 @@ describe('App defensive guards', () => {
 
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Fill answers' }));
+    await user.click(await screen.findByRole('button', { name: 'Fill answers' }));
 
     await user.click(screen.getByRole('button', { name: 'Submit directly' }));
 
