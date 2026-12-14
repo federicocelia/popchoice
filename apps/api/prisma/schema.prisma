@@ -13,13 +13,17 @@ datasource db {
 }
 
 model Movie {
-  id          String   @id @default(cuid())
+  id          String  @id @default(cuid())
   title       String
   year        Int
   certificate String
   runtime     String
   rating      Float
   description String
+  posterUrl   String?
+
+  tmdbId Int?     @unique
+  genres String[] @default([])
 
   createdAt DateTime @default(now())
 
@@ -36,7 +40,7 @@ model RecommendationSession {
 }
 
 model SessionAnswer {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
   favoriteMovieAndWhy String
   releasePreference   String
@@ -52,10 +56,10 @@ model SessionRecommendation {
   id String @id @default(cuid())
 
   sessionId String
-  session RecommendationSession @relation(fields: [sessionId], references: [id])
+  session   RecommendationSession @relation(fields: [sessionId], references: [id])
 
   movieId String
-  movie Movie @relation(fields: [movieId], references: [id])
+  movie   Movie  @relation(fields: [movieId], references: [id])
 
   order Int
   score Float @default(1.0)

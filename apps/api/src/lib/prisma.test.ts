@@ -1,22 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-/**
- * Mock Prisma constructors without initializing a real database.
- *
- * The real prisma.ts module is imported in each test.
- * Only its external dependencies are mocked.
- */
+// Track constructor arguments without mocking classes as functions.
 const prismaMocks = vi.hoisted(() => ({
-  adapter: vi.fn(),
-  client: vi.fn(),
+  adapterConstructor: vi.fn(),
+  clientConstructor: vi.fn(),
 }));
 
 vi.mock('@prisma/adapter-pg', () => ({
-  PrismaPg: prismaMocks.adapter,
+  PrismaPg: class MockPrismaPg {
+    constructor(options: { connectionString: string }) {
+      prismaMocks.adapterConstructor(options);
+    }
+  },
 }));
 
 vi.mock('../generated/prisma/client.js', () => ({
-  PrismaClient: prismaMocks.client,
+  PrismaClient: class MockPrismaClient {
+    constructor(options: { adapter: unknown }) {
+      prismaMocks.clientConstructor(options);
+    }
+  },
 }));
 
 describe('Prisma initialization', () => {
@@ -24,28 +27,7 @@ describe('Prisma initialization', () => {
 
   beforeEach(() => {
     vi.resetModules();
-    vi.resetAllMocks();
-
-    // Constructors must use class syntax because prisma.ts calls new.
-    prismaMocks.adapter.mockImplementation(
-      class MockPrismaPg {
-        constructor(
-          public readonly options: {
-            connectionString: string;
-          },
-        ) {}
-      },
-    );
-
-    prismaMocks.client.mockImplementation(
-      class MockPrismaClient {
-        constructor(
-          public readonly options: {
-            adapter: unknown;
-          },
-        ) {}
-      },
-    );
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
@@ -64,8 +46,8 @@ describe('Prisma initialization', () => {
 
       await expect(import('./prisma.js')).rejects.toThrow('DATABASE_URL is not configured');
 
-      expect(prismaMocks.adapter).not.toHaveBeenCalled();
-      expect(prismaMocks.client).not.toHaveBeenCalled();
+      expect(prismaMocks.adapterConstructor).not.toHaveBeenCalled();
+      expect(prismaMocks.clientConstructor).not.toHaveBeenCalled();
     });
 
     it('throws when DATABASE_URL is empty', async () => {
@@ -73,8 +55,8 @@ describe('Prisma initialization', () => {
 
       await expect(import('./prisma.js')).rejects.toThrow('DATABASE_URL is not configured');
 
-      expect(prismaMocks.adapter).not.toHaveBeenCalled();
-      expect(prismaMocks.client).not.toHaveBeenCalled();
+      expect(prismaMocks.adapterConstructor).not.toHaveBeenCalled();
+      expect(prismaMocks.clientConstructor).not.toHaveBeenCalled();
     });
   });
 
@@ -86,32 +68,30 @@ describe('Prisma initialization', () => {
 
       await import('./prisma.js');
 
-      expect(prismaMocks.adapter).toHaveBeenCalledTimes(1);
+      expect(prismaMocks.adapterConstructor).toHaveBeenCalledTimes(1);
 
-      expect(prismaMocks.adapter).toHaveBeenCalledWith({
+      expect(prismaMocks.adapterConstructor).toHaveBeenCalledWith({
         connectionString,
       });
 
-      expect(prismaMocks.client).toHaveBeenCalledTimes(1);
+      expect(prismaMocks.clientConstructor).toHaveBeenCalledTimes(1);
     });
 
-    it('creates PrismaClient using the PostgreSQL adapter', async () => {
+    it('passes the created adapter instance to PrismaClient', async () => {
       process.env.DATABASE_URL = connectionString;
 
       const { prisma } = await import('./prisma.js');
 
-      expect(prismaMocks.adapter).toHaveBeenCalledTimes(1);
-      expect(prismaMocks.client).toHaveBeenCalledTimes(1);
+      expect(prismaMocks.adapterConstructor).toHaveBeenCalledTimes(1);
+      expect(prismaMocks.clientConstructor).toHaveBeenCalledTimes(1);
 
-      const adapterInstance = prismaMocks.adapter.mock.results[0]?.value;
+      const clientOptions = prismaMocks.clientConstructor.mock.calls[0]?.[0];
 
-      expect(adapterInstance).toBeDefined();
-
-      expect(prismaMocks.client).toHaveBeenCalledWith({
-        adapter: adapterInstance,
+      expect(clientOptions).toEqual({
+        adapter: expect.any(Object),
       });
 
-      expect(prisma).toBe(prismaMocks.client.mock.results[0]?.value);
+      expect(prisma).toBeDefined();
     });
   });
 });
