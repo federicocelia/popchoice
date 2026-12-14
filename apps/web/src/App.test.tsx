@@ -742,4 +742,68 @@ describe('PopChoice questionnaire submission', () => {
 
     expect(mockedCreateSession).toHaveBeenNthCalledWith(2, validAnswers);
   });
+  it('displays a fallback error when session creation rejects with a non-Error value', async () => {
+    const user = userEvent.setup();
+
+    mockedCreateSession.mockRejectedValue('Unexpected failure');
+
+    render(<App />);
+
+    await fillQuestionnaire(user);
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /let's go/i,
+      }),
+    );
+
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();
+
+    expect(mockedCreateSession).toHaveBeenCalledOnce();
+
+    expect(
+      screen.getByRole('textbox', {
+        name: /favorite movie and why/i,
+      }),
+    ).toBeInTheDocument();
+  });
+  it('displays a fallback error when advancement rejects with a non-Error value', async () => {
+    const user = userEvent.setup();
+
+    mockedCreateSession.mockResolvedValue(successfulSession);
+
+    mockedAdvanceSession.mockRejectedValue('Unexpected advancement failure');
+
+    render(<App />);
+
+    await fillQuestionnaire(user);
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /let's go/i,
+      }),
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /Inception\s*\(2010\)/i,
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /go again/i,
+      }),
+    );
+
+    expect(await screen.findByText('Unable to load the next recommendation.')).toBeInTheDocument();
+
+    expect(mockedAdvanceSession).toHaveBeenCalledOnce();
+
+    expect(
+      screen.getByRole('heading', {
+        name: /Inception\s*\(2010\)/i,
+      }),
+    ).toBeInTheDocument();
+  });
 });

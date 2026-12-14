@@ -10,5 +10,23 @@ export default defineConfig({
     globals: false,
     clearMocks: true,
     restoreMocks: true,
+
+    coverage: {
+      provider: 'v8',
+
+      reporter: ['text', 'html', 'json'],
+
+      include: ['src/**/*.{ts,tsx}'],
+
+      exclude: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'src/test/**', 'src/**/*.d.ts'],
+
+      thresholds: {
+        statements: 100,
+        branches: 95,
+        functions: 100,
+        lines: 100,
+        perFile: true,
+      },
+    },
   },
 });

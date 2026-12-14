@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Answer } from '@popchoice/contracts';
@@ -40,6 +40,38 @@ function renderQuestionnaire(
 }
 
 describe('QuestionnairePage', () => {
+  it('prevents direct form submission when answers are invalid', () => {
+    const { onSubmit } = renderQuestionnaire(emptyAnswers);
+
+    const button = screen.getByRole('button', {
+      name: /let's go/i,
+    });
+
+    const form = button.closest('form');
+
+    expect(form).not.toBeNull();
+
+    fireEvent.submit(form!);
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+  it('prevents direct form submission while a request is pending', () => {
+    const { onSubmit } = renderQuestionnaire(validAnswers, {
+      isSubmitting: true,
+    });
+
+    const button = screen.getByRole('button', {
+      name: /loading/i,
+    });
+
+    const form = button.closest('form');
+
+    expect(form).not.toBeNull();
+
+    fireEvent.submit(form!);
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
   it('prevents submission when answers are empty', async () => {
     const user = userEvent.setup();
 
