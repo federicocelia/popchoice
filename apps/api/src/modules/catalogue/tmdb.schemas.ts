@@ -26,6 +26,10 @@ export const tmdbMovieDetailsSchema = tmdbMovieBaseSchema.extend({
       name: z.string().min(1),
     }),
   ),
+
+  vote_average: z.number().finite().min(0).max(10),
+
+  vote_count: z.number().int().nonnegative(),
 });
 
 // The complete response from the TMDB movie search endpoint.

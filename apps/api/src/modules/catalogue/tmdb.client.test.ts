@@ -23,6 +23,8 @@ const validMovieDetails = {
     { id: 12, name: 'Adventure' },
     { id: 18, name: 'Drama' },
   ],
+  vote_average: 8.4,
+  vote_count: 1500,
 };
 
 function mockJsonResponse(body: unknown, status = 200): Response {
@@ -249,6 +251,9 @@ describe('TMDB client', () => {
         releaseDate: '2024-01-15',
         posterPath: '/example.jpg',
         genres: ['Adventure', 'Drama'],
+
+        voteAverage: 8.4,
+        voteCount: 1500,
       });
     });
 
@@ -302,6 +307,67 @@ describe('TMDB client', () => {
           genres: [{ id: 'invalid', name: 'Drama' }],
         }),
       );
+
+      await expect(getTmdbMovieDetails(123)).rejects.toMatchObject({
+        code: 'INVALID_RESPONSE',
+      });
+    });
+    it('preserves TMDB average rating and vote count', async () => {
+      getFetchMock().mockResolvedValue(
+        mockJsonResponse({
+          ...validMovieDetails,
+          vote_average: 7.856,
+          vote_count: 245,
+        }),
+      );
+
+      const movie = await getTmdbMovieDetails(123);
+
+      expect(movie.voteAverage).toBe(7.856);
+      expect(movie.voteCount).toBe(245);
+    });
+    it('accepts zero votes without inventing a rating', async () => {
+      getFetchMock().mockResolvedValue(
+        mockJsonResponse({
+          ...validMovieDetails,
+          vote_average: 0,
+          vote_count: 0,
+        }),
+      );
+
+      const movie = await getTmdbMovieDetails(123);
+
+      expect(movie.voteAverage).toBe(0);
+      expect(movie.voteCount).toBe(0);
+    });
+    it.each([
+      { vote_average: -1 },
+      { vote_average: 11 },
+      { vote_average: '8.5' },
+      { vote_count: -1 },
+      { vote_count: 1.5 },
+      { vote_count: '100' },
+    ])('rejects invalid rating metadata: %j', async (invalidFields) => {
+      getFetchMock().mockResolvedValue(
+        mockJsonResponse({
+          ...validMovieDetails,
+          ...invalidFields,
+        }),
+      );
+
+      await expect(getTmdbMovieDetails(123)).rejects.toMatchObject({
+        code: 'INVALID_RESPONSE',
+      });
+    });
+    it('rejects missing rating metadata', async () => {
+      const response = { ...validMovieDetails };
+
+      const incompleteResponse = {
+        ...response,
+        vote_average: undefined,
+      };
+
+      getFetchMock().mockResolvedValue(mockJsonResponse(incompleteResponse));
 
       await expect(getTmdbMovieDetails(123)).rejects.toMatchObject({
         code: 'INVALID_RESPONSE',

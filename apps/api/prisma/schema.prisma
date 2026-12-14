@@ -16,9 +16,9 @@ model Movie {
   id          String  @id @default(cuid())
   title       String
   year        Int
-  certificate String
-  runtime     String
-  rating      Float
+  certificate String?
+  runtime     String?
+  rating      Float?
   description String
   posterUrl   String?
 
