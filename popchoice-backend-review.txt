@@ -1,0 +1,2083 @@
+﻿==================================================
+FILE: apps/api/package.json
+==================================================
+{
+  "name": "api",
+  "private": true,
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node --env-file=../../.env --import tsx --watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@popchoice/contracts": "workspace:*",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "sanitize-html": "^2.18.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/sanitize-html": "^2.16.2",
+    "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prisma": "^7.10.1",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/vitest.config.ts
+==================================================
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    environment: 'node',
+
+    clearMocks: true,
+
+    include: ['src/**/*.test.ts'],
+
+    coverage: {
+      provider: 'v8',
+
+      enabled: true,
+
+      reporter: ['text', 'html'],
+
+      include: ['src/**/*.ts'],
+
+      exclude: ['**/*.test.ts'],
+
+      thresholds: {
+        statements: 100,
+        branches: 100,
+        functions: 100,
+        lines: 100,
+      },
+    },
+  },
+});
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/tsconfig.json
+==================================================
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/app.ts
+==================================================
+import express from 'express';
+import cors from 'cors';
+
+import healthRouter from './modules/health/health.routes.js';
+import sessionRouter from './modules/sessions/session.routes.js';
+
+import { errorMiddleware } from './middleware/error.middleware.js';
+
+const app = express();
+
+// Prevent Express from exposing its framework identification.
+app.disable('x-powered-by');
+
+app.use(cors());
+
+app.use(express.json({ limit: '10kb' }));
+
+app.use('/api/v1/health', healthRouter);
+
+app.use('/api/v1/recommendation-sessions', sessionRouter);
+
+app.use(errorMiddleware);
+
+export default app;
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/server.ts
+==================================================
+import app from './app.js';
+
+const PORT = 4000;
+
+app.listen(PORT, () => {
+  console.log(`API running on port ${PORT}`);
+});
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/lib/prisma.ts
+==================================================
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../generated/prisma/client.js';
+
+const connectionString = process.env.DATABASE_URL;
+
+if (!connectionString) {
+  throw new Error('DATABASE_URL is not configured');
+}
+
+const adapter = new PrismaPg({ connectionString });
+
+export const prisma = new PrismaClient({ adapter });
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/lib/sanitize.ts
+==================================================
+import sanitizeHtml from 'sanitize-html';
+
+export function sanitizePlainText(value: string): string {
+  return sanitizeHtml(value, {
+    allowedTags: [],
+    allowedAttributes: {},
+    disallowedTagsMode: 'discard',
+    nonTextTags: ['script', 'style', 'textarea', 'option'],
+  }).trim();
+}
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/middleware/validation.middleware.ts
+==================================================
+import type { RequestHandler } from 'express';
+
+export const validateSessionId: RequestHandler = (req, res, next) => {
+  const sessionId = req.params.sessionId;
+
+  if (typeof sessionId !== 'string' || !sessionId.trim()) {
+    res.status(400).json({
+      error: 'Invalid session ID',
+    });
+
+    return;
+  }
+
+  next();
+};
+
+export const validateJsonContentType: RequestHandler = (req, res, next) => {
+  if (!req.is('application/json')) {
+    res.status(415).json({
+      error: 'Unsupported media type',
+    });
+
+    return;
+  }
+
+  next();
+};
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/middleware/error.middleware.ts
+==================================================
+import type { ErrorRequestHandler } from 'express';
+import { ZodError } from 'zod';
+
+export const errorMiddleware: ErrorRequestHandler = (error, _req, res, next) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+  if (
+    error instanceof Error &&
+    'type' in error &&
+    error.type === 'entity.too.large' &&
+    'status' in error &&
+    error.status === 413
+  ) {
+    res.status(413).json({
+      error: 'Request body too large',
+    });
+
+    return;
+  }
+
+  // Malformed JSON request body
+  if (
+    error instanceof SyntaxError &&
+    'type' in error &&
+    error.type === 'entity.parse.failed' &&
+    'status' in error &&
+    error.status === 400
+  ) {
+    res.status(400).json({
+      error: 'Invalid JSON request body',
+    });
+
+    return;
+  }
+
+  // Invalid questionnaire answers
+  if (error instanceof ZodError) {
+    res.status(400).json({
+      error: 'Invalid questionnaire answers',
+    });
+
+    return;
+  }
+
+  // Unexpected server errors
+  console.error('Unhandled API error:', error);
+
+  res.status(500).json({
+    error: 'Internal server error',
+  });
+};
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/modules/health/health.routes.ts
+==================================================
+import { Router } from 'express';
+
+import { getHealthController } from './health.controller.js';
+
+const router = Router();
+
+router.get('/', getHealthController);
+
+export default router;
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/modules/health/health.controller.ts
+==================================================
+import type { Request, Response } from 'express';
+
+export function getHealthController(_req: Request, res: Response): void {
+  res.status(200).json({
+    status: 'ok',
+  });
+}
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/modules/recommendations/deterministic.provider.ts
+==================================================
+import type { MovieDto } from '@popchoice/contracts';
+
+import { prisma } from '../../lib/prisma.js';
+
+export async function getDeterministicRecommendation(): Promise<MovieDto | null> {
+  const movie = await prisma.movie.findFirst({
+    orderBy: {
+      id: 'asc',
+    },
+  });
+
+  if (!movie) {
+    return null;
+  }
+
+  return {
+    id: movie.id,
+    title: movie.title,
+    releaseYear: movie.year,
+    overview: movie.description,
+  };
+}
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/modules/sessions/session.routes.ts
+==================================================
+import { Router } from 'express';
+
+import {
+  createSessionController,
+  getSessionController,
+  advanceSessionController,
+} from './session.controller.js';
+
+import {
+  validateSessionId,
+  validateJsonContentType,
+} from '../../middleware/validation.middleware.js';
+
+const router = Router();
+
+router.post('/', validateJsonContentType, createSessionController);
+
+router.get('/:sessionId', validateSessionId, getSessionController);
+
+router.post('/:sessionId/next', validateSessionId, advanceSessionController);
+
+export default router;
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/modules/sessions/session.controller.ts
+==================================================
+import type { Request, Response } from 'express';
+
+import { answerSchema } from '@popchoice/contracts';
+
+import { createSession, getSessionById, advanceSession } from './session.service.js';
+import { sanitizePlainText } from '../../lib/sanitize.js';
+
+export async function createSessionController(req: Request, res: Response): Promise<void> {
+  const validatedAnswers = answerSchema.parse(req.body);
+
+  const answers = answerSchema.parse({
+    favoriteMovieAndWhy: sanitizePlainText(validatedAnswers.favoriteMovieAndWhy),
+    releasePreference: sanitizePlainText(validatedAnswers.releasePreference),
+    moodPreference: sanitizePlainText(validatedAnswers.moodPreference),
+  });
+
+  const session = await createSession(answers);
+
+  res.status(201).json(session);
+}
+
+export async function getSessionController(req: Request, res: Response): Promise<void> {
+  const sessionId = req.params.sessionId;
+
+  if (typeof sessionId !== 'string') {
+    res.status(400).json({
+      error: 'Invalid session ID',
+    });
+    return;
+  }
+
+  const session = await getSessionById(sessionId);
+
+  if (!session) {
+    res.status(404).json({
+      error: 'Session not found',
+    });
+    return;
+  }
+
+  res.status(200).json(session);
+}
+
+export async function advanceSessionController(req: Request, res: Response): Promise<void> {
+  const sessionId = req.params.sessionId;
+
+  if (typeof sessionId !== 'string') {
+    res.status(400).json({
+      error: 'Invalid session ID',
+    });
+    return;
+  }
+
+  const result = await advanceSession(sessionId);
+
+  if (result.status === 'not_found') {
+    res.status(404).json({
+      error: 'Session not found',
+    });
+    return;
+  }
+
+  if (result.status === 'queue_exhausted') {
+    res.status(409).json({
+      error: 'No more recommendations available',
+    });
+    return;
+  }
+
+  if (result.status === 'conflict') {
+    res.status(409).json({
+      error: 'Session position changed. Recover the session and try again.',
+    });
+    return;
+  }
+
+  res.status(200).json(result.data);
+}
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/modules/sessions/session.service.ts
+==================================================
+import { answerSchema, type Answer, type SessionResponseDto } from '@popchoice/contracts';
+
+import { prisma } from '../../lib/prisma.js';
+
+const RECOMMENDATION_QUEUE_LIMIT = 10;
+
+type AdvanceSessionResult =
+  | {
+      status: 'success';
+      data: SessionResponseDto;
+    }
+  | {
+      status: 'not_found';
+    }
+  | {
+      status: 'queue_exhausted';
+    }
+  | {
+      status: 'conflict';
+    };
+
+export async function createSession(answers: Answer): Promise<SessionResponseDto> {
+  const validatedAnswers = answerSchema.parse(answers);
+
+  const session = await prisma.$transaction(async (tx) => {
+    const movies = await tx.movie.findMany({
+      take: RECOMMENDATION_QUEUE_LIMIT,
+      orderBy: {
+        id: 'asc',
+      },
+    });
+
+    return tx.recommendationSession.create({
+      data: {
+        answers: {
+          create: {
+            favoriteMovieAndWhy: validatedAnswers.favoriteMovieAndWhy,
+            releasePreference: validatedAnswers.releasePreference,
+            moodPreference: validatedAnswers.moodPreference,
+          },
+        },
+
+        recommendations: {
+          create: movies.map((movie, index) => ({
+            movieId: movie.id,
+            order: index,
+            score: 1.0,
+          })),
+        },
+      },
+
+      include: {
+        recommendations: {
+          include: {
+            movie: true,
+          },
+          orderBy: {
+            order: 'asc',
+          },
+        },
+      },
+    });
+  });
+
+  const firstRecommendation = session.recommendations[0];
+
+  return {
+    sessionId: session.id,
+    status: 'created',
+
+    recommendation: firstRecommendation
+      ? {
+          id: firstRecommendation.movie.id,
+          movie: {
+            id: firstRecommendation.movie.id,
+            title: firstRecommendation.movie.title,
+            releaseYear: firstRecommendation.movie.year,
+            overview: firstRecommendation.movie.description,
+          },
+          reason: null,
+        }
+      : null,
+
+    hasNext: session.recommendations.length > 1,
+  };
+}
+
+export async function getSessionById(sessionId: string): Promise<SessionResponseDto | null> {
+  const session = await prisma.recommendationSession.findUnique({
+    where: {
+      id: sessionId,
+    },
+
+    include: {
+      recommendations: {
+        include: {
+          movie: true,
+        },
+        orderBy: {
+          order: 'asc',
+        },
+      },
+    },
+  });
+
+  if (!session) {
+    return null;
+  }
+
+  const currentRecommendation = session.recommendations.find(
+    (recommendation) => recommendation.order === session.currentPosition,
+  );
+
+  return {
+    sessionId: session.id,
+    status: 'recovered',
+
+    recommendation: currentRecommendation
+      ? {
+          id: currentRecommendation.movie.id,
+          movie: {
+            id: currentRecommendation.movie.id,
+            title: currentRecommendation.movie.title,
+            releaseYear: currentRecommendation.movie.year,
+            overview: currentRecommendation.movie.description,
+          },
+          reason: null,
+        }
+      : null,
+
+    hasNext: session.recommendations.some(
+      (recommendation) => recommendation.order > session.currentPosition,
+    ),
+  };
+}
+
+export async function advanceSession(sessionId: string): Promise<AdvanceSessionResult> {
+  return prisma.$transaction(async (tx) => {
+    const session = await tx.recommendationSession.findUnique({
+      where: {
+        id: sessionId,
+      },
+      include: {
+        recommendations: {
+          include: {
+            movie: true,
+          },
+          orderBy: {
+            order: 'asc',
+          },
+        },
+      },
+    });
+
+    if (!session) {
+      return {
+        status: 'not_found',
+      };
+    }
+
+    const nextRecommendation = session.recommendations.find(
+      (recommendation) => recommendation.order > session.currentPosition,
+    );
+
+    if (!nextRecommendation) {
+      return {
+        status: 'queue_exhausted',
+      };
+    }
+
+    const updated = await tx.recommendationSession.updateMany({
+      where: {
+        id: sessionId,
+        currentPosition: session.currentPosition,
+      },
+      data: {
+        currentPosition: nextRecommendation.order,
+      },
+    });
+
+    if (updated.count === 0) {
+      return {
+        status: 'conflict',
+      };
+    }
+
+    const hasNext = session.recommendations.some(
+      (recommendation) => recommendation.order > nextRecommendation.order,
+    );
+
+    return {
+      status: 'success',
+      data: {
+        sessionId: session.id,
+        status: 'advanced',
+        recommendation: {
+          id: nextRecommendation.movie.id,
+          movie: {
+            id: nextRecommendation.movie.id,
+            title: nextRecommendation.movie.title,
+            releaseYear: nextRecommendation.movie.year,
+            overview: nextRecommendation.movie.description,
+          },
+          reason: null,
+        },
+        hasNext,
+      },
+    };
+  });
+}
+
+================ END FILE ================
+
+==================================================
+FILE: packages/contracts/src/answer.ts
+==================================================
+import { z } from 'zod';
+
+export const answerSchema = z.object({
+  favoriteMovieAndWhy: z.string().trim().min(1).max(1000),
+
+  releasePreference: z.string().trim().min(1).max(500),
+
+  moodPreference: z.string().trim().min(1).max(500),
+});
+
+export type Answer = z.infer<typeof answerSchema>;
+
+================ END FILE ================
+
+==================================================
+FILE: packages/contracts/src/session.ts
+==================================================
+import { z } from 'zod';
+
+// Movie information returned by the API.
+export const movieSchema = z.object({
+  id: z.string().min(1),
+
+  title: z.string().min(1),
+
+  releaseYear: z.number().int(),
+
+  overview: z.string(),
+});
+
+export type MovieDto = z.infer<typeof movieSchema>;
+
+// A recommendation within a session.
+export const recommendationSchema = z.object({
+  id: z.string().min(1),
+
+  movie: movieSchema,
+
+  reason: z.string().nullable(),
+});
+
+export type RecommendationDto = z.infer<typeof recommendationSchema>;
+
+// The complete response returned by session endpoints.
+export const sessionResponseSchema = z.object({
+  sessionId: z.string().min(1),
+
+  status: z.string().min(1),
+
+  recommendation: recommendationSchema.nullable(),
+
+  hasNext: z.boolean(),
+});
+
+export type SessionResponseDto = z.infer<typeof sessionResponseSchema>;
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/app.test.ts
+==================================================
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/lib/sanitize.test.ts
+==================================================
+import { describe, expect, it } from 'vitest';
+
+import { sanitizePlainText } from './sanitize.js';
+
+describe('sanitizePlainText', () => {
+  describe('Legitimate user input', () => {
+    it('preserves ordinary movie answers', () => {
+      const input = 'Interstellar is my favorite movie';
+
+      expect(sanitizePlainText(input)).toBe(input);
+    });
+
+    it('preserves punctuation and apostrophes', () => {
+      const input = "I love Nolan's movies!";
+
+      expect(sanitizePlainText(input)).toBe(input);
+    });
+
+    it('preserves Unicode characters', () => {
+      const input = 'AmÃ©lie, æ—¥æœ¬èªž, espaÃ±ol';
+
+      expect(sanitizePlainText(input)).toBe(input);
+    });
+
+    it('preserves meaningful spaces between words', () => {
+      const input = 'I love science fiction movies';
+
+      expect(sanitizePlainText(input)).toBe(input);
+    });
+
+    it('removes leading and trailing whitespace', () => {
+      expect(sanitizePlainText('   Interstellar   ')).toBe('Interstellar');
+    });
+
+    it('handles empty input', () => {
+      expect(sanitizePlainText('')).toBe('');
+    });
+
+    it('handles whitespace-only input', () => {
+      expect(sanitizePlainText('   ')).toBe('');
+    });
+  });
+
+  describe('HTML element removal', () => {
+    it('removes formatting tags but preserves movie titles', () => {
+      expect(sanitizePlainText('<strong>Interstellar</strong>')).toBe('Interstellar');
+    });
+
+    it('removes nested HTML elements', () => {
+      expect(sanitizePlainText('<div><strong>Great</strong> movie</div>')).toBe('Great movie');
+    });
+
+    it('removes HTML attributes', () => {
+      const result = sanitizePlainText('<p class="movie" id="123">Inception</p>');
+
+      expect(result).toBe('Inception');
+    });
+
+    it('removes event-handler attributes', () => {
+      const result = sanitizePlainText('<div onclick="alert(1)">Movie</div>');
+
+      expect(result).toBe('Movie');
+      expect(result).not.toContain('onclick');
+    });
+
+    it('removes anchor elements and their attributes', () => {
+      const result = sanitizePlainText('<a href="https://example.com">Movie</a>');
+
+      expect(result).toBe('Movie');
+      expect(result).not.toContain('href');
+    });
+
+    it('removes empty HTML elements', () => {
+      expect(sanitizePlainText('<div></div>')).toBe('');
+    });
+
+    it('removes HTML comments', () => {
+      expect(sanitizePlainText('Movie<!-- hidden comment -->')).toBe('Movie');
+    });
+  });
+
+  describe('Executable content removal', () => {
+    it('removes script elements and their contents', () => {
+      const result = sanitizePlainText('<script>alert(1)</script>Movie');
+
+      expect(result).toBe('Movie');
+    });
+
+    it('removes scripts between legitimate text', () => {
+      const result = sanitizePlainText('Before<script>alert(1)</script>After');
+
+      expect(result).toBe('BeforeAfter');
+    });
+
+    it('removes style elements and their contents', () => {
+      const result = sanitizePlainText('<style>body { color: red; }</style>Movie');
+
+      expect(result).toBe('Movie');
+    });
+
+    it('removes textarea elements and their contents', () => {
+      const result = sanitizePlainText('<textarea>Hidden content</textarea>Movie');
+
+      expect(result).toBe('Movie');
+    });
+
+    it('removes option elements and their contents', () => {
+      const result = sanitizePlainText('<option>Hidden content</option>Movie');
+
+      expect(result).toBe('Movie');
+    });
+  });
+
+  describe('HTML injection protection', () => {
+    it('removes image elements with event handlers', () => {
+      const result = sanitizePlainText('<img src="invalid" onerror="alert(1)">Movie');
+
+      expect(result).toBe('Movie');
+      expect(result).not.toContain('onerror');
+    });
+
+    it('removes JavaScript URL attributes', () => {
+      const result = sanitizePlainText('<a href="javascript:alert(1)">Movie</a>');
+
+      expect(result).toBe('Movie');
+      expect(result).not.toContain('javascript:');
+    });
+
+    it('removes SVG elements and event handlers', () => {
+      const result = sanitizePlainText('<svg onload="alert(1)"></svg>Movie');
+
+      expect(result).toBe('Movie');
+      expect(result).not.toContain('onload');
+    });
+
+    it('removes executable elements mixed with formatting', () => {
+      const result = sanitizePlainText('<script>alert(1)</script><b>Movie</b>');
+
+      expect(result).toBe('Movie');
+    });
+
+    it.each([
+      '<script>alert(1)</script>Movie',
+      '<div onclick="alert(1)">Movie</div>',
+      '<img src="invalid" onerror="alert(1)">Movie',
+      '<svg onload="alert(1)"></svg>Movie',
+      '<a href="javascript:alert(1)">Movie</a>',
+    ])('never preserves raw HTML markup from %s', (input) => {
+      const result = sanitizePlainText(input);
+
+      expect(result).not.toContain('<');
+      expect(result).not.toContain('>');
+    });
+  });
+
+  describe('HTML entity protection', () => {
+    it('preserves encoded ampersands', () => {
+      const result = sanitizePlainText('Tom &amp; Jerry');
+
+      expect(result).toBe('Tom &amp; Jerry');
+    });
+
+    it('does not decode encoded script markup into raw HTML', () => {
+      const result = sanitizePlainText('&lt;script&gt;alert(1)&lt;/script&gt;');
+
+      expect(result).toBe('&lt;script&gt;alert(1)&lt;/script&gt;');
+
+      expect(result).not.toContain('<');
+      expect(result).not.toContain('>');
+    });
+
+    it('does not produce raw angle brackets from encoded HTML', () => {
+      const inputs = ['&lt;div&gt;Movie&lt;/div&gt;', '&#60;script&#62;alert(1)&#60;/script&#62;'];
+
+      for (const input of inputs) {
+        const result = sanitizePlainText(input);
+
+        expect(result).not.toContain('<');
+        expect(result).not.toContain('>');
+      }
+    });
+  });
+
+  describe('Combined questionnaire inputs', () => {
+    it('preserves legitimate answers while removing formatting', () => {
+      const result = sanitizePlainText('I love <strong>Inception</strong> because it is amazing.');
+
+      expect(result).toBe('I love Inception because it is amazing.');
+    });
+
+    it('removes script content and surrounding whitespace', () => {
+      const result = sanitizePlainText('  <script>alert(1)</script><b>Interstellar</b>  ');
+
+      expect(result).toBe('Interstellar');
+    });
+
+    it('returns an empty string when input contains only a script', () => {
+      const result = sanitizePlainText('<script>alert(1)</script>');
+
+      expect(result).toBe('');
+    });
+  });
+});
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/middleware/validation.middleware.test.ts
+==================================================
+import { describe, expect, it, vi } from 'vitest';
+import type { NextFunction, Request, Response } from 'express';
+
+import { validateSessionId, validateJsonContentType } from './validation.middleware.js';
+
+describe('validateSessionId middleware', () => {
+  function createMocks(sessionId: unknown) {
+    const req = {
+      params: {
+        sessionId,
+      },
+    } as unknown as Request;
+
+    const res = {
+      status: vi.fn(),
+      json: vi.fn(),
+    } as unknown as Response;
+
+    vi.mocked(res.status).mockReturnValue(res);
+
+    const next = vi.fn() as NextFunction;
+
+    return { req, res, next };
+  }
+
+  describe('Valid session IDs', () => {
+    it('accepts a valid session ID', () => {
+      const { req, res, next } = createMocks('session-123');
+
+      validateSessionId(req, res, next);
+
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(res.status).not.toHaveBeenCalled();
+      expect(res.json).not.toHaveBeenCalled();
+    });
+
+    it('accepts a nonempty ID containing spaces', () => {
+      const { req, res, next } = createMocks('  session-123  ');
+
+      validateSessionId(req, res, next);
+
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(res.status).not.toHaveBeenCalled();
+    });
+
+    it('accepts a numeric-looking ID when provided as a string', () => {
+      const { req, next } = createMocks('12345');
+
+      validateSessionId(req, {} as Response, next);
+
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('Invalid session IDs', () => {
+    it.each([
+      ['empty string', ''],
+      ['whitespace', '   '],
+      ['undefined', undefined],
+      ['null', null],
+      ['number', 123],
+      ['boolean', true],
+      ['object', {}],
+      ['array', []],
+    ])('rejects %s', (_description, sessionId) => {
+      const { req, res, next } = createMocks(sessionId);
+
+      validateSessionId(req, res, next);
+
+      expect(res.status).toHaveBeenCalledTimes(1);
+      expect(res.status).toHaveBeenCalledWith(400);
+
+      expect(res.json).toHaveBeenCalledTimes(1);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Invalid session ID',
+      });
+
+      expect(next).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Middleware control flow', () => {
+    it('calls next exactly once for valid input', () => {
+      const { req, res, next } = createMocks('valid-id');
+
+      validateSessionId(req, res, next);
+
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops processing after rejecting invalid input', () => {
+      const { req, res, next } = createMocks('');
+
+      validateSessionId(req, res, next);
+
+      expect(next).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('validateJsonContentType middleware', () => {
+    it('accepts application/json', () => {
+      const req = {
+        is: vi.fn().mockReturnValue('application/json'),
+      } as unknown as Request;
+
+      const res = {
+        status: vi.fn(),
+        json: vi.fn(),
+      } as unknown as Response;
+
+      const next = vi.fn();
+
+      validateJsonContentType(req, res, next);
+
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(res.status).not.toHaveBeenCalled();
+    });
+
+    it('rejects text/plain', () => {
+      const req = {
+        is: vi.fn().mockReturnValue(false),
+      } as unknown as Request;
+
+      const res = {
+        status: vi.fn(),
+        json: vi.fn(),
+      } as unknown as Response;
+
+      vi.mocked(res.status).mockReturnValue(res);
+
+      const next = vi.fn();
+
+      validateJsonContentType(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(415);
+
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Unsupported media type',
+      });
+
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('rejects requests without a content type', () => {
+      const req = {
+        is: vi.fn().mockReturnValue(false),
+      } as unknown as Request;
+
+      const res = {
+        status: vi.fn(),
+        json: vi.fn(),
+      } as unknown as Response;
+
+      vi.mocked(res.status).mockReturnValue(res);
+
+      const next = vi.fn();
+
+      validateJsonContentType(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(415);
+
+      expect(next).not.toHaveBeenCalled();
+    });
+  });
+});
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/middleware/error.middleware.test.ts
+==================================================
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { NextFunction, Request, Response } from 'express';
+
+import { z } from 'zod';
+
+import { errorMiddleware } from './error.middleware.js';
+
+describe('errorMiddleware', () => {
+  function createMocks(headersSent = false) {
+    const req = {} as Request;
+
+    const res = {
+      headersSent,
+      status: vi.fn(),
+      json: vi.fn(),
+    } as unknown as Response;
+
+    vi.mocked(res.status).mockReturnValue(res);
+
+    const next = vi.fn() as NextFunction;
+
+    return {
+      req,
+      res,
+      next,
+    };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('Zod validation errors', () => {
+    it('returns HTTP 400 for invalid input', () => {
+      const schema = z.object({
+        name: z.string(),
+      });
+
+      const result = schema.safeParse({
+        name: 123,
+      });
+
+      expect(result.success).toBe(false);
+
+      if (result.success) {
+        throw new Error('Expected validation to fail');
+      }
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(result.error, req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Invalid questionnaire answers',
+      });
+
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('does not expose Zod validation details', () => {
+      const schema = z.object({
+        secretField: z.string(),
+      });
+
+      const result = schema.safeParse({
+        secretField: 123,
+      });
+
+      if (result.success) {
+        throw new Error('Expected validation to fail');
+      }
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(result.error, req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Invalid questionnaire answers',
+      });
+
+      const response = vi.mocked(res.json).mock.calls[0]?.[0];
+
+      expect(JSON.stringify(response)).not.toContain('secretField');
+
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('does not log expected validation errors', () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const schema = z.object({
+        answer: z.string(),
+      });
+
+      const result = schema.safeParse({
+        answer: null,
+      });
+
+      if (result.success) {
+        throw new Error('Expected validation to fail');
+      }
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(result.error, req, res, next);
+
+      expect(consoleSpy).not.toHaveBeenCalled();
+
+      expect(res.status).toHaveBeenCalledWith(400);
+    });
+  });
+
+  describe('Unexpected server errors', () => {
+    it('returns HTTP 500', () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const error = new Error('Database connection failed');
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(error, req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(500);
+
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Internal server error',
+      });
+
+      expect(next).not.toHaveBeenCalled();
+
+      expect(consoleSpy).toHaveBeenCalledWith('Unhandled API error:', error);
+    });
+
+    it('does not expose internal database errors', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const error = new Error('Database connection failed: sensitive internal details');
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(error, req, res, next);
+
+      const response = vi.mocked(res.json).mock.calls[0]?.[0];
+
+      expect(response).toEqual({
+        error: 'Internal server error',
+      });
+
+      const serialized = JSON.stringify(response);
+
+      expect(serialized).not.toContain('Database connection');
+      expect(serialized).not.toContain('sensitive internal details');
+      expect(serialized).not.toContain('stack');
+    });
+
+    it('handles errors without a message', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const error = new Error();
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(error, req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(500);
+
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Internal server error',
+      });
+    });
+
+    it('handles non-Error values safely', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const error = 'Unexpected failure';
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(error, req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(500);
+
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Internal server error',
+      });
+
+      expect(next).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Headers already sent', () => {
+    it('forwards the original error to Express', () => {
+      const error = new Error('Response already started');
+
+      const { req, res, next } = createMocks(true);
+
+      errorMiddleware(error, req, res, next);
+
+      expect(next).toHaveBeenCalledTimes(1);
+
+      expect(next).toHaveBeenCalledWith(error);
+
+      expect(res.status).not.toHaveBeenCalled();
+
+      expect(res.json).not.toHaveBeenCalled();
+    });
+
+    it('does not attempt to send another response', () => {
+      const error = new Error('Headers already sent');
+
+      const { req, res, next } = createMocks(true);
+
+      errorMiddleware(error, req, res, next);
+
+      expect(res.status).not.toHaveBeenCalled();
+
+      expect(res.json).not.toHaveBeenCalled();
+
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    it('forwards Zod errors when headers were already sent', () => {
+      const schema = z.object({
+        value: z.string(),
+      });
+
+      const result = schema.safeParse({
+        value: 123,
+      });
+
+      if (result.success) {
+        throw new Error('Expected validation to fail');
+      }
+
+      const { req, res, next } = createMocks(true);
+
+      errorMiddleware(result.error, req, res, next);
+
+      expect(next).toHaveBeenCalledWith(result.error);
+
+      expect(res.status).not.toHaveBeenCalled();
+
+      expect(res.json).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Response consistency', () => {
+    it('sends exactly one response for an unexpected error', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(new Error('Unexpected failure'), req, res, next);
+
+      expect(res.status).toHaveBeenCalledTimes(1);
+
+      expect(res.json).toHaveBeenCalledTimes(1);
+
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('sends exactly one response for a validation error', () => {
+      const schema = z.object({
+        answer: z.string(),
+      });
+
+      const result = schema.safeParse({
+        answer: null,
+      });
+
+      if (result.success) {
+        throw new Error('Expected validation to fail');
+      }
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(result.error, req, res, next);
+
+      expect(res.status).toHaveBeenCalledTimes(1);
+
+      expect(res.json).toHaveBeenCalledTimes(1);
+
+      expect(next).not.toHaveBeenCalled();
+    });
+  });
+  describe('Malformed JSON errors', () => {
+    it('returns HTTP 400 for malformed JSON', () => {
+      const error = Object.assign(new SyntaxError('Unexpected end of JSON input'), {
+        type: 'entity.parse.failed',
+        status: 400,
+      });
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(error, req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Invalid JSON request body',
+      });
+
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('does not expose parser error details', () => {
+      const error = Object.assign(new SyntaxError('Sensitive parser details'), {
+        type: 'entity.parse.failed',
+        status: 400,
+      });
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(error, req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Invalid JSON request body',
+      });
+
+      expect(JSON.stringify(vi.mocked(res.json).mock.calls[0]?.[0])).not.toContain(
+        'Sensitive parser details',
+      );
+    });
+  });
+  describe('Oversized request errors', () => {
+    it('returns HTTP 413 without exposing parser details', () => {
+      const error = Object.assign(new Error('Sensitive request details'), {
+        type: 'entity.too.large',
+        status: 413,
+      });
+
+      const { req, res, next } = createMocks();
+
+      errorMiddleware(error, req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(413);
+
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Request body too large',
+      });
+
+      expect(next).not.toHaveBeenCalled();
+    });
+  });
+});
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/modules/health/health.routes.test.ts
+==================================================
+import { describe, expect, it, vi } from 'vitest';
+import request from 'supertest';
+
+// Isolate health tests from the session service and Prisma.
+vi.mock('../sessions/session.routes.js', async () => {
+  const { Router } = await import('express');
+
+  return {
+    default: Router(),
+  };
+});
+
+import app from '../../app.js';
+
+describe('Health API', () => {
+  const endpoint = '/api/v1/health';
+
+  describe('GET /api/v1/health', () => {
+    it('returns HTTP 200', async () => {
+      const response = await request(app).get(endpoint);
+
+      expect(response.status).toBe(200);
+    });
+
+    it('returns the expected health status', async () => {
+      const response = await request(app).get(endpoint);
+
+      expect(response.body.status).toBe('ok');
+    });
+
+    it('returns JSON content', async () => {
+      const response = await request(app).get(endpoint);
+
+      expect(response.headers['content-type']).toMatch(/application\/json/);
+    });
+
+    it('returns exactly the expected response structure', async () => {
+      const response = await request(app).get(endpoint);
+
+      expect(response.body).toEqual({
+        status: 'ok',
+      });
+    });
+
+    it('does not expose the Express identification header', async () => {
+      const response = await request(app).get(endpoint);
+
+      expect(response.headers['x-powered-by']).toBeUndefined();
+    });
+  });
+
+  describe('Unsupported HTTP methods', () => {
+    it.each([
+      ['POST', 'post'],
+      ['PUT', 'put'],
+      ['DELETE', 'delete'],
+    ] as const)('returns HTTP 404 for %s requests', async (_method, method) => {
+      const response = await request(app)[method](endpoint);
+
+      expect(response.status).toBe(404);
+    });
+  });
+
+  describe('Unknown routes', () => {
+    it('returns HTTP 404 for an unknown health route', async () => {
+      const response = await request(app).get(`${endpoint}/nonexistent`);
+
+      expect(response.status).toBe(404);
+    });
+  });
+});
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/modules/recommendations/deterministic.provider.test.ts
+==================================================
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/modules/sessions/session.routes.test.ts
+==================================================
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+
+import request from 'supertest';
+
+import { sessionResponseSchema } from '@popchoice/contracts';
+
+/*
+ * Mock only the service layer.
+ *
+ * The real Express application, routes, controllers,
+ * validation, sanitization, and error middleware run.
+ *
+ * Prisma and PostgreSQL are not needed for these tests.
+ */
+
+const serviceMocks = vi.hoisted(() => ({
+  createSession: vi.fn(),
+  getSessionById: vi.fn(),
+  advanceSession: vi.fn(),
+}));
+
+vi.mock('./session.service.js', () => ({
+  createSession: serviceMocks.createSession,
+  getSessionById: serviceMocks.getSessionById,
+  advanceSession: serviceMocks.advanceSession,
+}));
+
+import app from '../../app.js';
+
+describe('Session API', () => {
+  const endpoint = '/api/v1/recommendation-sessions';
+
+  const validAnswers = {
+    favoriteMovieAndWhy: 'Interstellar because I love science fiction',
+    releasePreference: 'Recent movies',
+    moodPreference: 'Something exciting',
+  };
+
+  const movie = {
+    id: 'movie-1',
+    title: 'Interstellar',
+    releaseYear: 2014,
+    overview: 'A science fiction adventure.',
+  };
+
+  const recommendation = {
+    id: 'movie-1',
+    movie,
+    reason: null,
+  };
+
+  const createdSession = {
+    sessionId: 'session-123',
+    status: 'created',
+    recommendation,
+    hasNext: true,
+  };
+
+  const recoveredSession = {
+    ...createdSession,
+    status: 'recovered',
+  };
+
+  const advancedSession = {
+    ...createdSession,
+    status: 'advanced',
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('POST /recommendation-sessions', () => {
+    it('creates a session with valid answers', async () => {
+      serviceMocks.createSession.mockResolvedValue(createdSession);
+
+      const response = await request(app).post(endpoint).send(validAnswers);
+
+      expect(response.status).toBe(201);
+
+      expect(response.body).toEqual(createdSession);
+
+      expect(serviceMocks.createSession).toHaveBeenCalledTimes(1);
+
+      expect(serviceMocks.createSession).toHaveBeenCalledWith(validAnswers);
+    });
+
+    it('returns a response matching the shared contract', async () => {
+      serviceMocks.createSession.mockResolvedValue(createdSession);
+
+      const response = await request(app).post(endpoint).send(validAnswers);
+
+      expect(response.status).toBe(201);
+
+      expect(sessionResponseSchema.safeParse(response.body).success).toBe(true);
+    });
+
+    it('rejects missing questionnaire fields', async () => {
+      const response = await request(app).post(endpoint).send({
+        favoriteMovieAndWhy: 'Interstellar',
+      });
+
+      expect(response.status).toBe(400);
+
+      expect(response.body).toEqual({
+        error: 'Invalid questionnaire answers',
+      });
+
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'empty favorite movie',
+        {
+          ...validAnswers,
+          favoriteMovieAndWhy: '',
+        },
+      ],
+      [
+        'empty release preference',
+        {
+          ...validAnswers,
+          releasePreference: '',
+        },
+      ],
+      [
+        'empty mood preference',
+        {
+          ...validAnswers,
+          moodPreference: '',
+        },
+      ],
+      [
+        'whitespace-only answer',
+        {
+          ...validAnswers,
+          moodPreference: '   ',
+        },
+      ],
+    ])('rejects %s', async (_description, answers) => {
+      const response = await request(app).post(endpoint).send(answers);
+
+      expect(response.status).toBe(400);
+
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it('rejects invalid answer types', async () => {
+      const response = await request(app).post(endpoint).send({
+        favoriteMovieAndWhy: 123,
+        releasePreference: [],
+        moodPreference: null,
+      });
+
+      expect(response.status).toBe(400);
+
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it('rejects answers exceeding schema limits', async () => {
+      const response = await request(app)
+        .post(endpoint)
+        .send({
+          ...validAnswers,
+          favoriteMovieAndWhy: 'A'.repeat(1001),
+        });
+
+      expect(response.status).toBe(400);
+
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it('sanitizes HTML before calling the service', async () => {
+      serviceMocks.createSession.mockResolvedValue(createdSession);
+
+      const response = await request(app).post(endpoint).send({
+        favoriteMovieAndWhy: '<strong>Interstellar</strong>',
+        releasePreference: '<div>Recent movies</div>',
+        moodPreference: '<script>alert(1)</script>Exciting',
+      });
+
+      expect(response.status).toBe(201);
+
+      expect(serviceMocks.createSession).toHaveBeenCalledWith({
+        favoriteMovieAndWhy: 'Interstellar',
+        releasePreference: 'Recent movies',
+        moodPreference: 'Exciting',
+      });
+    });
+
+    it('rejects answers emptied by sanitization', async () => {
+      const response = await request(app)
+        .post(endpoint)
+        .send({
+          ...validAnswers,
+          favoriteMovieAndWhy: '<script>alert(1)</script>',
+        });
+
+      expect(response.status).toBe(400);
+
+      expect(response.body).toEqual({
+        error: 'Invalid questionnaire answers',
+      });
+
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it('preserves safely encoded HTML', async () => {
+      serviceMocks.createSession.mockResolvedValue(createdSession);
+
+      const response = await request(app)
+        .post(endpoint)
+        .send({
+          ...validAnswers,
+          favoriteMovieAndWhy: '&lt;script&gt;alert(1)&lt;/script&gt;',
+        });
+
+      expect(response.status).toBe(201);
+
+      const submittedAnswers = serviceMocks.createSession.mock.calls[0]?.[0];
+
+      expect(submittedAnswers.favoriteMovieAndWhy).not.toContain('<');
+      expect(submittedAnswers.favoriteMovieAndWhy).not.toContain('>');
+    });
+
+    it('rejects malformed JSON with HTTP 400', async () => {
+      const response = await request(app)
+        .post(endpoint)
+        .set('Content-Type', 'application/json')
+        .send('{"favoriteMovieAndWhy":');
+
+      expect(response.status).toBe(400);
+
+      expect(response.body).toEqual({
+        error: 'Invalid JSON request body',
+      });
+
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it('does not expose service errors', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      serviceMocks.createSession.mockRejectedValue(new Error('Sensitive database failure'));
+
+      const response = await request(app).post(endpoint).send(validAnswers);
+
+      expect(response.status).toBe(500);
+
+      expect(response.body).toEqual({
+        error: 'Internal server error',
+      });
+
+      expect(JSON.stringify(response.body)).not.toContain('Sensitive database failure');
+
+      expect(consoleSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /recommendation-sessions/:sessionId', () => {
+    it('recovers an existing session', async () => {
+      serviceMocks.getSessionById.mockResolvedValue(recoveredSession);
+
+      const response = await request(app).get(`${endpoint}/session-123`);
+
+      expect(response.status).toBe(200);
+
+      expect(response.body).toEqual(recoveredSession);
+
+      expect(serviceMocks.getSessionById).toHaveBeenCalledWith('session-123');
+    });
+
+    it('returns a valid session response', async () => {
+      serviceMocks.getSessionById.mockResolvedValue(recoveredSession);
+
+      const response = await request(app).get(`${endpoint}/session-123`);
+
+      expect(sessionResponseSchema.safeParse(response.body).success).toBe(true);
+    });
+
+    it('returns 404 for an unknown session', async () => {
+      serviceMocks.getSessionById.mockResolvedValue(null);
+
+      const response = await request(app).get(`${endpoint}/nonexistent`);
+
+      expect(response.status).toBe(404);
+
+      expect(response.body).toEqual({
+        error: 'Session not found',
+      });
+    });
+
+    it('does not advance the queue during recovery', async () => {
+      serviceMocks.getSessionById.mockResolvedValue(recoveredSession);
+
+      await request(app).get(`${endpoint}/session-123`).expect(200);
+
+      expect(serviceMocks.advanceSession).not.toHaveBeenCalled();
+    });
+
+    it('returns 500 without exposing recovery failures', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      serviceMocks.getSessionById.mockRejectedValue(new Error('Sensitive database failure'));
+
+      const response = await request(app).get(`${endpoint}/session-123`);
+
+      expect(response.status).toBe(500);
+
+      expect(response.body).toEqual({
+        error: 'Internal server error',
+      });
+
+      expect(consoleSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /recommendation-sessions/:sessionId/next', () => {
+    it('advances the recommendation successfully', async () => {
+      serviceMocks.advanceSession.mockResolvedValue({
+        status: 'success',
+        data: advancedSession,
+      });
+
+      const response = await request(app).post(`${endpoint}/session-123/next`);
+
+      expect(response.status).toBe(200);
+
+      expect(response.body).toEqual(advancedSession);
+
+      expect(serviceMocks.advanceSession).toHaveBeenCalledWith('session-123');
+    });
+
+    it('returns a response matching the shared contract', async () => {
+      serviceMocks.advanceSession.mockResolvedValue({
+        status: 'success',
+        data: advancedSession,
+      });
+
+      const response = await request(app).post(`${endpoint}/session-123/next`);
+
+      expect(sessionResponseSchema.safeParse(response.body).success).toBe(true);
+    });
+
+    it('returns 404 when the session does not exist', async () => {
+      serviceMocks.advanceSession.mockResolvedValue({
+        status: 'not_found',
+      });
+
+      const response = await request(app).post(`${endpoint}/nonexistent/next`);
+
+      expect(response.status).toBe(404);
+
+      expect(response.body).toEqual({
+        error: 'Session not found',
+      });
+    });
+
+    it('returns 409 when the queue is exhausted', async () => {
+      serviceMocks.advanceSession.mockResolvedValue({
+        status: 'queue_exhausted',
+      });
+
+      const response = await request(app).post(`${endpoint}/session-123/next`);
+
+      expect(response.status).toBe(409);
+
+      expect(response.body).toEqual({
+        error: 'No more recommendations available',
+      });
+    });
+
+    it('returns 409 when the position changes concurrently', async () => {
+      serviceMocks.advanceSession.mockResolvedValue({
+        status: 'conflict',
+      });
+
+      const response = await request(app).post(`${endpoint}/session-123/next`);
+
+      expect(response.status).toBe(409);
+
+      expect(response.body).toEqual({
+        error: 'Session position changed. Recover the session and try again.',
+      });
+    });
+
+    it('does not expose internal advancement errors', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      serviceMocks.advanceSession.mockRejectedValue(new Error('Sensitive transaction failure'));
+
+      const response = await request(app).post(`${endpoint}/session-123/next`);
+
+      expect(response.status).toBe(500);
+
+      expect(response.body).toEqual({
+        error: 'Internal server error',
+      });
+
+      expect(consoleSpy).toHaveBeenCalled();
+    });
+  });
+  describe('Additional invalid requests', () => {
+    it.each([
+      ['null', null],
+      ['array', []],
+      ['string', 'invalid'],
+      ['number', 123],
+      ['boolean', true],
+    ])('rejects a %s JSON body', async (_description, body) => {
+      const response = await request(app)
+        .post(endpoint)
+        .set('Content-Type', 'application/json')
+        .send(JSON.stringify(body));
+
+      expect(response.status).toBe(400);
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty JSON object', async () => {
+      const response = await request(app).post(endpoint).send({});
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        error: 'Invalid questionnaire answers',
+      });
+
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['favoriteMovieAndWhy', 1001],
+      ['releasePreference', 501],
+      ['moodPreference', 501],
+    ] as const)('rejects %s when its maximum length is exceeded', async (field, length) => {
+      const response = await request(app)
+        .post(endpoint)
+        .send({
+          ...validAnswers,
+          [field]: 'A'.repeat(length),
+        });
+
+      expect(response.status).toBe(400);
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it('rejects nested objects instead of strings', async () => {
+      const response = await request(app)
+        .post(endpoint)
+        .send({
+          ...validAnswers,
+          moodPreference: {
+            value: 'Exciting',
+          },
+        });
+
+      expect(response.status).toBe(400);
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it('rejects an answer emptied by HTML sanitization', async () => {
+      const response = await request(app)
+        .post(endpoint)
+        .send({
+          ...validAnswers,
+          moodPreference: '<script>alert(1)</script>',
+        });
+
+      expect(response.status).toBe(400);
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it('rejects malformed JSON without calling the service', async () => {
+      const response = await request(app)
+        .post(endpoint)
+        .set('Content-Type', 'application/json')
+        .send('{"favoriteMovieAndWhy":');
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        error: 'Invalid JSON request body',
+      });
+
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+    });
+  });
+  it('rejects JSON payloads larger than 10kb', async () => {
+    const response = await request(app)
+      .post(endpoint)
+      .send({
+        ...validAnswers,
+        favoriteMovieAndWhy: 'A'.repeat(15_000),
+      });
+
+    expect(response.status).toBe(413);
+
+    expect(response.body).toEqual({
+      error: 'Request body too large',
+    });
+
+    expect(serviceMocks.createSession).not.toHaveBeenCalled();
+  });
+  it('rejects text/plain questionnaire submissions', async () => {
+    const response = await request(app)
+      .post(endpoint)
+      .set('Content-Type', 'text/plain')
+      .send('favoriteMovieAndWhy=Interstellar');
+
+    expect(response.status).toBe(415);
+
+    expect(response.body).toEqual({
+      error: 'Unsupported media type',
+    });
+
+    expect(serviceMocks.createSession).not.toHaveBeenCalled();
+  });
+});
+
+================ END FILE ================
+
+==================================================
+FILE: apps/api/src/modules/sessions/session.service.test.ts
+==================================================
+================ END FILE ================
+

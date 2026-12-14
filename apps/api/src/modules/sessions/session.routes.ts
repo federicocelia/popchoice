@@ -6,11 +6,14 @@ import {
   advanceSessionController,
 } from './session.controller.js';
 
-import { validateSessionId } from '../../middleware/validation.middleware.js';
+import {
+  validateSessionId,
+  validateJsonContentType,
+} from '../../middleware/validation.middleware.js';
 
 const router = Router();
 
-router.post('/', createSessionController);
+router.post('/', validateJsonContentType, createSessionController);
 
 router.get('/:sessionId', validateSessionId, getSessionController);
 

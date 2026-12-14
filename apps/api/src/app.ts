@@ -8,6 +8,9 @@ import { errorMiddleware } from './middleware/error.middleware.js';
 
 const app = express();
 
+// Prevent Express from exposing its framework identification.
+app.disable('x-powered-by');
+
 app.use(cors());
 
 app.use(express.json({ limit: '10kb' }));

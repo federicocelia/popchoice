@@ -13,3 +13,15 @@ export const validateSessionId: RequestHandler = (req, res, next) => {
 
   next();
 };
+
+export const validateJsonContentType: RequestHandler = (req, res, next) => {
+  if (!req.is('application/json')) {
+    res.status(415).json({
+      error: 'Unsupported media type',
+    });
+
+    return;
+  }
+
+  next();
+};
