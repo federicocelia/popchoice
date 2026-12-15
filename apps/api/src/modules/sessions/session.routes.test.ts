@@ -4,7 +4,7 @@ import request from 'supertest';
 
 import { sessionResponseSchema } from '@popchoice/contracts';
 
-import type { Request, Response } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 
 import { getSessionController, advanceSessionController } from './session.controller.js';
 
@@ -34,6 +34,12 @@ vi.mock('./session.service.js', () => ({
   createSession: serviceMocks.createSession,
   getSessionById: serviceMocks.getSessionById,
   advanceSession: serviceMocks.advanceSession,
+}));
+
+vi.mock('../../middleware/session-rate-limit.middleware.js', () => ({
+  createSessionLimiter: (_req: Request, _res: Response, next: NextFunction) => next(),
+
+  sessionRequestLimiter: (_req: Request, _res: Response, next: NextFunction) => next(),
 }));
 
 import app from '../../app.js';
