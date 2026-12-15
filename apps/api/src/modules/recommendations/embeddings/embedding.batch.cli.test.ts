@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   disconnect: vi.fn(),
 }));
 
-vi.mock('../../lib/prisma.js', () => ({
+vi.mock('../../../lib/prisma.js', () => ({
   prisma: {
     movie: {
       count: mocks.count,

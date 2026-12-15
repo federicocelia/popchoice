@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
-import { prisma } from '../../lib/prisma.js';
+import { prisma } from '../../../lib/prisma.js';
 
-import { buildMovieSemanticContent } from './movie-semantic-text.js';
+import { buildMovieSemanticContent } from '../semantic/movie-semantic-text.js';
 import { generateEmbedding } from './embedding.client.js';
 import { getEmbeddingConfig } from './embedding.config.js';
 

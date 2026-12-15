@@ -12,7 +12,7 @@ const prismaMocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
 }));
 
-vi.mock('../../lib/prisma.js', () => ({
+vi.mock('../../../lib/prisma.js', () => ({
   prisma: {
     movie: {
       findFirst: prismaMocks.findFirst,

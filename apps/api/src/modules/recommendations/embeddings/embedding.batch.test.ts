@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   getEmbeddingConfig: vi.fn(),
 }));
 
-vi.mock('../../lib/prisma.js', () => ({
+vi.mock('../../../lib/prisma.js', () => ({
   prisma: {
     movie: {
       findMany: mocks.findMany,
@@ -22,7 +22,7 @@ vi.mock('../../lib/prisma.js', () => ({
   },
 }));
 
-vi.mock('./movie-semantic-text.js', () => ({
+vi.mock('../semantic/movie-semantic-text.js', () => ({
   buildMovieSemanticContent: mocks.buildMovieSemanticContent,
 }));
 
