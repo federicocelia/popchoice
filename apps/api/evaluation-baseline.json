@@ -1,0 +1,10 @@
+{
+  "totalCases": 21,
+  "totalRecommendations": 105,
+  "reviewedRecommendations": 105,
+  "unreviewedRecommendations": 0,
+  "averageRelevance": 1.6285714285714286,
+  "reviewedPrecisionAt5": 0.638095238095238,
+  "assessedConstraints": 15,
+  "confirmedConstraintViolations": 10
+}

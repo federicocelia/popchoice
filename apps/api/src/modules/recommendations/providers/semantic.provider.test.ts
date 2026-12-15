@@ -64,12 +64,18 @@ describe('findSemanticMovies', () => {
     expect(result.map((movie) => movie.movieId)).toEqual(['movie-1', 'movie-2']);
   });
 
-  it.each([0, -1, 11, 1.5, NaN, Infinity])('rejects invalid limit %s', async (limit) => {
+  it.each([0, -1, 51, 1.5, NaN, Infinity])('rejects invalid limit %s', async (limit) => {
     await expect(findSemanticMovies(query, limit)).rejects.toThrow(
       'Invalid semantic retrieval limit',
     );
 
     expect(mocks.queryRaw).not.toHaveBeenCalled();
+  });
+  it('accepts a retrieval limit of 50 candidates', async () => {
+    const result = await findSemanticMovies(query, 50);
+
+    expect(result).toHaveLength(3);
+    expect(mocks.queryRaw).toHaveBeenCalledOnce();
   });
 
   it('rejects incompatible embedding models', async () => {

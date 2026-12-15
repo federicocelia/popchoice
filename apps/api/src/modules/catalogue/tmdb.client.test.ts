@@ -195,7 +195,7 @@ describe('TMDB client', () => {
       expect(getFetchMock()).not.toHaveBeenCalled();
     });
 
-    it.each([0, -1, 11, 1.5, NaN, Infinity])(
+    it.each([0, -1, 51, 1.5, NaN, Infinity])(
       'rejects an invalid search limit: %s',
       async (limit) => {
         await expect(searchTmdbMovies('Dune', limit)).rejects.toMatchObject({

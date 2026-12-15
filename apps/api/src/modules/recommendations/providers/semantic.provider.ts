@@ -4,7 +4,7 @@ import { getEmbeddingConfig, validateEmbedding } from '../embeddings/embedding.c
 
 import type { QueryEmbedding } from '../embeddings/query-embedding.js';
 
-const MAX_RESULTS = 10;
+const MAX_RESULTS = 50;
 
 export type SemanticMovieMatch = {
   movieId: string;

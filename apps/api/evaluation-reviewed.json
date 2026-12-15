@@ -1,0 +1,1445 @@
+[
+  {
+    "caseId": "emotional-exploration-1",
+    "scenario": "emotional-exploration",
+    "answers": {
+      "favoriteMovieAndWhy": "I love Interstellar because it combines space exploration with emotional storytelling, family relationships, sacrifice, and the mysteries of the universe.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Something emotional, inspiring, and thought-provoking."
+    },
+    "expectedThemes": ["Exploration", "Discovery", "Human connection", "Emotional storytelling"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "title": "Interstellar",
+        "year": 2014,
+        "genres": ["Adventure", "Drama", "Science Fiction"],
+        "description": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+        "similarityScore": 0.6141772770369343,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "title": "Ad Astra",
+        "year": 2019,
+        "genres": ["Science Fiction", "Drama"],
+        "description": "The near future, a time when both hope and hardships drive humanity to look to the stars and beyond. While a mysterious phenomenon menaces to destroy life on planet Earth, astronaut Roy McBride undertakes a mission across the immensity of space and its many perils to uncover the truth about a lost expedition that decades before boldly faced emptiness and silence in search of the unknown.",
+        "similarityScore": 0.5310168953969502,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw11rf00005cvjckl64uro",
+        "title": "2001: A Space Odyssey",
+        "year": 1968,
+        "genres": ["Science Fiction", "Mystery", "Adventure"],
+        "description": "Humanity finds a mysterious object buried beneath the lunar surface and sets off to find its origins with the help of HAL 9000, the world's most advanced super computer.",
+        "similarityScore": 0.492516037338504,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw12za000a5cvjfgou32gw",
+        "title": "Gravity",
+        "year": 2013,
+        "genres": ["Science Fiction", "Thriller", "Drama"],
+        "description": "Dr Ryan Stone, an engineer on her first space mission, and Matt Kowalski, an astronaut on his final expedition, have to survive in space after they are hit by debris while spacewalking.",
+        "similarityScore": 0.4538949585737113,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw12iy00065cvjy0hpnfh1",
+        "title": "Moon",
+        "year": 2009,
+        "genres": ["Science Fiction", "Drama"],
+        "description": "With only three weeks left in his three-year contract, Sam Bell is eager to return to Earth. Stationed alone at a Moon-based facility with his computer assistant GERTY, an unexpected accident sets off a series of unsettling events that shake his isolation.",
+        "similarityScore": 0.4529192194838191,
+        "relevance": 1,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "emotional-exploration-2",
+    "scenario": "emotional-exploration",
+    "answers": {
+      "favoriteMovieAndWhy": "My favorite movie is Arrival. I enjoy stories about discovering the unknown, communicating across differences, and making difficult personal choices.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Reflective, mysterious, and emotionally powerful."
+    },
+    "expectedThemes": ["Exploration", "Discovery", "Human connection", "Emotional storytelling"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw124e00035cvj6g4duw0u",
+        "title": "Arrival",
+        "year": 2016,
+        "genres": ["Drama", "Science Fiction", "Mystery"],
+        "description": "Taking place after alien crafts land around the world, an expert linguist is recruited by the military to determine whether they come in peace or are a threat.",
+        "similarityScore": 0.5992368416881199,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "title": "Interstellar",
+        "year": 2014,
+        "genres": ["Adventure", "Drama", "Science Fiction"],
+        "description": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+        "similarityScore": 0.4711956696780698,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "title": "Ad Astra",
+        "year": 2019,
+        "genres": ["Science Fiction", "Drama"],
+        "description": "The near future, a time when both hope and hardships drive humanity to look to the stars and beyond. While a mysterious phenomenon menaces to destroy life on planet Earth, astronaut Roy McBride undertakes a mission across the immensity of space and its many perils to uncover the truth about a lost expedition that decades before boldly faced emptiness and silence in search of the unknown.",
+        "similarityScore": 0.46765546587155615,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw11rf00005cvjckl64uro",
+        "title": "2001: A Space Odyssey",
+        "year": 1968,
+        "genres": ["Science Fiction", "Mystery", "Adventure"],
+        "description": "Humanity finds a mysterious object buried beneath the lunar surface and sets off to find its origins with the help of HAL 9000, the world's most advanced super computer.",
+        "similarityScore": 0.45589976188123393,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw17tn001g5cvjdr7yosfo",
+        "title": "Her",
+        "year": 2013,
+        "genres": ["Romance", "Science Fiction", "Drama"],
+        "description": "In the not so distant future, Theodore, a lonely writer, purchases a newly developed operating system designed to meet the user's every need. To Theodore's surprise, a romantic relationship develops between him and his operating system. This unconventional love story blends science fiction and romance in a sweet tale that explores the nature of love and the ways that technology isolates and connects us all.",
+        "similarityScore": 0.4345864419570895,
+        "relevance": 1,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "emotional-exploration-3",
+    "scenario": "emotional-exploration",
+    "answers": {
+      "favoriteMovieAndWhy": "I enjoy movies where ordinary people confront enormous mysteries, travel beyond familiar worlds, and discover what truly matters in their lives.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Wonder, curiosity, and emotional discovery."
+    },
+    "expectedThemes": ["Exploration", "Discovery", "Human connection", "Emotional storytelling"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "title": "Interstellar",
+        "year": 2014,
+        "genres": ["Adventure", "Drama", "Science Fiction"],
+        "description": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+        "similarityScore": 0.5025904281841274,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "title": "Ad Astra",
+        "year": 2019,
+        "genres": ["Science Fiction", "Drama"],
+        "description": "The near future, a time when both hope and hardships drive humanity to look to the stars and beyond. While a mysterious phenomenon menaces to destroy life on planet Earth, astronaut Roy McBride undertakes a mission across the immensity of space and its many perils to uncover the truth about a lost expedition that decades before boldly faced emptiness and silence in search of the unknown.",
+        "similarityScore": 0.48024581873709193,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw11rf00005cvjckl64uro",
+        "title": "2001: A Space Odyssey",
+        "year": 1968,
+        "genres": ["Science Fiction", "Mystery", "Adventure"],
+        "description": "Humanity finds a mysterious object buried beneath the lunar surface and sets off to find its origins with the help of HAL 9000, the world's most advanced super computer.",
+        "similarityScore": 0.4718137083418462,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw14q2000p5cvj3n0u0dcq",
+        "title": "Stardust",
+        "year": 2007,
+        "genres": ["Adventure", "Fantasy", "Romance", "Family"],
+        "description": "In a countryside town bordering on a magical land, a young man makes a promise to his beloved that he'll retrieve a fallen star by venturing into the magical realm. His journey takes him into a world beyond his wildest dreams and reveals his true identity.",
+        "similarityScore": 0.4585721295573095,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw15le000x5cvj8oq9r0l9",
+        "title": "Up",
+        "year": 2009,
+        "genres": ["Animation", "Comedy", "Family", "Adventure"],
+        "description": "Carl Fredricksen spent his entire life dreaming of exploring the globe and experiencing life to its fullest. But at age 78, life seems to have passed him by, until a twist of fate (and a persistent 8-year old Wilderness Explorer named Russell) gives him a new lease on life.",
+        "similarityScore": 0.44612528600212065,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-mystery-1",
+    "scenario": "psychological-mystery",
+    "answers": {
+      "favoriteMovieAndWhy": "I love Shutter Island because of its psychological complexity, unreliable characters, hidden clues, and surprising revelations.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Dark, mysterious, and intellectually challenging."
+    },
+    "expectedThemes": ["Psychological tension", "Uncertainty", "Hidden truths", "Mystery"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw1awr00265cvjlruhj9kc",
+        "title": "Se7en",
+        "year": 1995,
+        "genres": ["Crime", "Mystery", "Thriller"],
+        "description": "Two homicide detectives are on a desperate hunt for a serial killer whose crimes are based on the \"seven deadly sins\" in this dark and haunting film that takes viewers from the tortured remains of one victim to the next. The seasoned Det. Somerset researches each sin in an effort to get inside the killer's mind, while his novice partner, Mills, scoffs at his efforts to unravel the case.",
+        "similarityScore": 0.4699048002876892,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw1d2n002n5cvjkplyh3s8",
+        "title": "The Shining",
+        "year": 1980,
+        "genres": ["Horror", "Thriller"],
+        "description": "Jack Torrance accepts a caretaker job at the Overlook Hotel, where he, along with his wife Wendy and their son Danny, must live isolated from the rest of the world for the winter. But they aren't prepared for the madness that lurks within.",
+        "similarityScore": 0.4684228420522001,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw1cdf002h5cvj9l6hvvuo",
+        "title": "The Silence of the Lambs",
+        "year": 1991,
+        "genres": ["Crime", "Thriller", "Drama"],
+        "description": "Clarice Starling is a top student at the FBI's training academy.  Jack Crawford wants Clarice to interview Dr. Hannibal Lecter, a brilliant psychiatrist who is also a violent psychopath, serving life behind bars for various acts of murder and cannibalism.  Crawford believes that Lecter may have insight into a case and that Starling, as an attractive young woman, may be just the bait to draw him out.",
+        "similarityScore": 0.4404740109383456,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw1bw8002d5cvj9qf167vi",
+        "title": "Rear Window",
+        "year": 1954,
+        "genres": ["Thriller", "Mystery", "Drama"],
+        "description": "A wheelchair-bound photographer spies on his neighbors from his apartment window and becomes convinced one of them has committed murder.",
+        "similarityScore": 0.43925679425145536,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw1b0l00275cvjgln3zuh2",
+        "title": "Prisoners",
+        "year": 2013,
+        "genres": ["Drama", "Thriller", "Crime"],
+        "description": "After his six-year-old daughter is abducted, a desperate father takes justice into his own hands when he loses faith in the detective leading the investigation, setting both men on a collision course as the search descends into obsession and moral compromise.",
+        "similarityScore": 0.43672560822342454,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-mystery-2",
+    "scenario": "psychological-mystery",
+    "answers": {
+      "favoriteMovieAndWhy": "My favorite movie is Memento. I enjoy stories where memories cannot be trusted and the audience must reconstruct what happened.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Suspenseful and thought-provoking."
+    },
+    "expectedThemes": ["Psychological tension", "Uncertainty", "Hidden truths", "Mystery"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw1n7e00525cvj4w090dzg",
+        "title": "Memento",
+        "year": 2000,
+        "genres": ["Mystery", "Thriller"],
+        "description": "Leonard Shelby is tracking down the man who raped and murdered his wife. The difficulty of locating his wife's killer, however, is compounded by the fact that he suffers from a rare, untreatable form of short-term memory loss. Although he can recall details of life before his accident, Leonard cannot remember what happened fifteen minutes ago, where he's going, or why.",
+        "similarityScore": 0.5813949699408787,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw1o4y005a5cvj189imwi9",
+        "title": "The Prestige",
+        "year": 2006,
+        "genres": ["Drama", "Mystery", "Science Fiction"],
+        "description": "A mysterious story of two magicians whose intense rivalry leads them on a life-long battle for supremacy -- full of obsession, deceit and jealousy with dangerous and deadly consequences.",
+        "similarityScore": 0.4295510093616377,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw1bw8002d5cvj9qf167vi",
+        "title": "Rear Window",
+        "year": 1954,
+        "genres": ["Thriller", "Mystery", "Drama"],
+        "description": "A wheelchair-bound photographer spies on his neighbors from his apartment window and becomes convinced one of them has committed murder.",
+        "similarityScore": 0.42751134418046344,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnuyn8m0002c0vjnbjw8amp",
+        "title": "Inception",
+        "year": 2010,
+        "genres": ["Action", "Science Fiction", "Crime"],
+        "description": "Cobb, a skilled thief who commits corporate espionage by infiltrating the subconscious of his targets is offered a chance to regain his old life as payment for a task considered to be impossible: \"inception\", the implantation of another person's idea into a target's subconscious.",
+        "similarityScore": 0.4261219713541742,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw1bf7002a5cvj6a1bi2sd",
+        "title": "Memories of Murder",
+        "year": 2003,
+        "genres": ["Crime", "Drama", "Thriller"],
+        "description": "A sadistic serial rapist and murderer of young women terrorizes a small province in 1980s South Korea. To prevent further crimes, three increasingly desperate detectives with conflicting methods race against time to unravel the violent mind of the killer in a futile effort to solve the case.",
+        "similarityScore": 0.4186126805389019,
+        "relevance": 1,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-mystery-3",
+    "scenario": "psychological-mystery",
+    "answers": {
+      "favoriteMovieAndWhy": "I enjoy movies where appearances are deceptive, characters question reality, and small details gradually reveal a larger mystery.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Unsettling, cerebral, and suspenseful."
+    },
+    "expectedThemes": ["Psychological tension", "Uncertainty", "Hidden truths", "Mystery"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw1o4y005a5cvj189imwi9",
+        "title": "The Prestige",
+        "year": 2006,
+        "genres": ["Drama", "Mystery", "Science Fiction"],
+        "description": "A mysterious story of two magicians whose intense rivalry leads them on a life-long battle for supremacy -- full of obsession, deceit and jealousy with dangerous and deadly consequences.",
+        "similarityScore": 0.4668558164356731,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw1awr00265cvjlruhj9kc",
+        "title": "Se7en",
+        "year": 1995,
+        "genres": ["Crime", "Mystery", "Thriller"],
+        "description": "Two homicide detectives are on a desperate hunt for a serial killer whose crimes are based on the \"seven deadly sins\" in this dark and haunting film that takes viewers from the tortured remains of one victim to the next. The seasoned Det. Somerset researches each sin in an effort to get inside the killer's mind, while his novice partner, Mills, scoffs at his efforts to unravel the case.",
+        "similarityScore": 0.4645414346657364,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw1bw8002d5cvj9qf167vi",
+        "title": "Rear Window",
+        "year": 1954,
+        "genres": ["Thriller", "Mystery", "Drama"],
+        "description": "A wheelchair-bound photographer spies on his neighbors from his apartment window and becomes convinced one of them has committed murder.",
+        "similarityScore": 0.45433912460641457,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw1nfe00545cvjki7jj6fi",
+        "title": "Mulholland Drive",
+        "year": 2001,
+        "genres": ["Thriller", "Drama", "Mystery"],
+        "description": "Blonde Betty Elms has only just arrived in Hollywood to become a movie star when she meets an enigmatic brunette with amnesia. Meanwhile, as the two set off to solve the second woman's identity, filmmaker Adam Kesher runs into ominous trouble while casting his latest project.",
+        "similarityScore": 0.45085722301104814,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw124e00035cvj6g4duw0u",
+        "title": "Arrival",
+        "year": 2016,
+        "genres": ["Drama", "Science Fiction", "Mystery"],
+        "description": "Taking place after alien crafts land around the world, an expert linguist is recruited by the military to determine whether they come in peace or are a threat.",
+        "similarityScore": 0.4491344842330043,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "uplifting-1",
+    "scenario": "uplifting",
+    "answers": {
+      "favoriteMovieAndWhy": "I love Paddington because of its kindness, gentle humor, charming characters, and optimistic view of people.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Cheerful, comforting, and relaxing."
+    },
+    "expectedThemes": ["Kindness", "Optimism", "Friendship", "Emotional comfort"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw18us001o5cvj111ereyo",
+        "title": "Paddington 2",
+        "year": 2017,
+        "genres": ["Adventure", "Comedy", "Family"],
+        "description": "Paddington, now happily settled with the Browns, picks up a series of odd jobs to buy the perfect present for his Aunt Lucy, but it is stolen.",
+        "similarityScore": 0.4682647345379145,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "title": "In the Mood for Love",
+        "year": 2000,
+        "genres": ["Drama", "Romance"],
+        "description": "In 1960s Hong Kong, two neighbors form an intimate bond after making a discovery about their spouses in this visually stunning tale of unrequited love.",
+        "similarityScore": 0.39599488245810277,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxoiz6ol001cs4vjxhlmqv5f",
+        "title": "It's a Wonderful Life",
+        "year": 1946,
+        "genres": ["Drama", "Family", "Fantasy"],
+        "description": "George Bailey has spent his entire life giving to the people of Bedford Falls.  All that prevents rich skinflint Mr. Potter from taking over the entire town is George's modest building and loan company.  But on Christmas Eve the business's $8,000 is lost and George's troubles begin.",
+        "similarityScore": 0.37963534627716045,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxoiz78z001hs4vj2dt25693",
+        "title": "Klaus",
+        "year": 2019,
+        "genres": ["Animation", "Family", "Comedy"],
+        "description": "A selfish postman and a reclusive toymaker form an unlikely friendship, delivering joy to a cold, dark town that desperately needs it.",
+        "similarityScore": 0.3789771000759722,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw15do000v5cvjr2wahm3x",
+        "title": "Inside Out",
+        "year": 2015,
+        "genres": ["Animation", "Family", "Adventure", "Drama", "Comedy"],
+        "description": "When 11-year-old Riley moves to a new city, her Emotions team up to help her through the transition. Joy, Fear, Anger, Disgust and Sadness work together, but when Joy and Sadness get lost, they must journey through unfamiliar places to get back home.",
+        "similarityScore": 0.3723955620319399,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "uplifting-2",
+    "scenario": "uplifting",
+    "answers": {
+      "favoriteMovieAndWhy": "My favorite movie is Amélie. I enjoy imaginative stories about small acts of kindness, everyday beauty, and meaningful human connections.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Warm, whimsical, and uplifting."
+    },
+    "expectedThemes": ["Kindness", "Optimism", "Friendship", "Emotional comfort"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "title": "Amélie",
+        "year": 2001,
+        "genres": ["Comedy", "Romance"],
+        "description": "At a tiny Parisian café, the adorable yet painfully shy Amélie accidentally discovers a gift for helping others. Soon Amelie is spending her days as a matchmaker, guardian angel, and all-around do-gooder. But when she bumps into a handsome stranger, will she find the courage to become the star of her very own love story?",
+        "similarityScore": 0.6270616319109444,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "title": "Cinema Paradiso",
+        "year": 1988,
+        "genres": ["Drama", "Romance"],
+        "description": "A filmmaker recalls his childhood, when he fell in love with the movies at his village's theater and formed a deep friendship with the theater's projectionist.",
+        "similarityScore": 0.43710399961318314,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw15p3000y5cvj9n6m4i2v",
+        "title": "Ratatouille",
+        "year": 2007,
+        "genres": ["Animation", "Comedy", "Family", "Fantasy"],
+        "description": "In one of Paris's finest restaurants, Remy, a determined young rat, dreams of becoming a renowned French chef. Torn between his family's wishes and his true calling, Remy and his pal Linguini set in motion a hilarious chain of events that turns the City of Lights upside down.",
+        "similarityScore": 0.42486107161503806,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "title": "In the Mood for Love",
+        "year": 2000,
+        "genres": ["Drama", "Romance"],
+        "description": "In 1960s Hong Kong, two neighbors form an intimate bond after making a discovery about their spouses in this visually stunning tale of unrequited love.",
+        "similarityScore": 0.4225427712616542,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw18ig001l5cvjmpykvurm",
+        "title": "Little Miss Sunshine",
+        "year": 2006,
+        "genres": ["Comedy", "Drama"],
+        "description": "A family loaded with quirky, colorful characters piles into an old van and road trips to California for little Olive to compete in a beauty pageant.",
+        "similarityScore": 0.40977922170823056,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "uplifting-3",
+    "scenario": "uplifting",
+    "answers": {
+      "favoriteMovieAndWhy": "I enjoy films about friendship, generosity, and finding happiness in ordinary moments.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Peaceful, positive, and emotionally reassuring."
+    },
+    "expectedThemes": ["Kindness", "Optimism", "Friendship", "Emotional comfort"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "title": "Cinema Paradiso",
+        "year": 1988,
+        "genres": ["Drama", "Romance"],
+        "description": "A filmmaker recalls his childhood, when he fell in love with the movies at his village's theater and formed a deep friendship with the theater's projectionist.",
+        "similarityScore": 0.4816163369737869,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "title": "In the Mood for Love",
+        "year": 2000,
+        "genres": ["Drama", "Romance"],
+        "description": "In 1960s Hong Kong, two neighbors form an intimate bond after making a discovery about their spouses in this visually stunning tale of unrequited love.",
+        "similarityScore": 0.4328291722088451,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "title": "Amélie",
+        "year": 2001,
+        "genres": ["Comedy", "Romance"],
+        "description": "At a tiny Parisian café, the adorable yet painfully shy Amélie accidentally discovers a gift for helping others. Soon Amelie is spending her days as a matchmaker, guardian angel, and all-around do-gooder. But when she bumps into a handsome stranger, will she find the courage to become the star of her very own love story?",
+        "similarityScore": 0.41273170179745133,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw15do000v5cvjr2wahm3x",
+        "title": "Inside Out",
+        "year": 2015,
+        "genres": ["Animation", "Family", "Adventure", "Drama", "Comedy"],
+        "description": "When 11-year-old Riley moves to a new city, her Emotions team up to help her through the transition. Joy, Fear, Anger, Disgust and Sadness work together, but when Joy and Sadness get lost, they must journey through unfamiliar places to get back home.",
+        "similarityScore": 0.41149537576060746,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw155r000t5cvjdqn3d97w",
+        "title": "My Neighbor Totoro",
+        "year": 1988,
+        "genres": ["Fantasy", "Animation", "Family"],
+        "description": "Two sisters move to the country with their father in order to be closer to their hospitalized mother, and discover the surrounding trees are inhabited by Totoros, magical spirits of the forest. When the youngest runs away from home, the older sister seeks help from the spirits to find her.",
+        "similarityScore": 0.40657771673227927,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-horror-1",
+    "scenario": "psychological-horror",
+    "answers": {
+      "favoriteMovieAndWhy": "I love The Shining because of its isolated setting, psychological tension, unsettling atmosphere, and gradual descent into madness.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Dark, frightening, and deeply unsettling."
+    },
+    "expectedThemes": ["Fear", "Isolation", "Psychological tension", "Unsettling atmosphere"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw1d2n002n5cvjkplyh3s8",
+        "title": "The Shining",
+        "year": 1980,
+        "genres": ["Horror", "Thriller"],
+        "description": "Jack Torrance accepts a caretaker job at the Overlook Hotel, where he, along with his wife Wendy and their son Danny, must live isolated from the rest of the world for the winter. But they aren't prepared for the madness that lurks within.",
+        "similarityScore": 0.6404808657010175,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw1dic002r5cvjyge985w4",
+        "title": "The Babadook",
+        "year": 2014,
+        "genres": ["Drama", "Horror"],
+        "description": "A grieving single mother and her child fall into a deep well of paranoia when an eerie children's book manifests in their home.",
+        "similarityScore": 0.45722489421191526,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw1e2k002w5cvj13f0xcaj",
+        "title": "The Others",
+        "year": 2001,
+        "genres": ["Horror", "Mystery", "Thriller"],
+        "description": "Grace is a religious woman who lives in an old house kept dark because her two children, Anne and Nicholas, have a rare sensitivity to light. When the family begins to suspect the house is haunted, Grace fights to protect her children at any cost in the face of strange events and disturbing visions.",
+        "similarityScore": 0.44442829904910575,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw1c4r002f5cvjeapwhxg7",
+        "title": "Psycho",
+        "year": 1960,
+        "genres": ["Horror", "Thriller", "Mystery"],
+        "description": "When larcenous real estate clerk Marion Crane goes on the lam with a wad of cash and hopes of starting a new life, she ends up at the notorious Bates Motel, where manager Norman Bates cares for his housebound mother.",
+        "similarityScore": 0.4297891851063711,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw1dqb002t5cvj1hxslc0x",
+        "title": "The Conjuring",
+        "year": 2013,
+        "genres": ["Horror", "Thriller"],
+        "description": "Paranormal investigators Ed and Lorraine Warren work to help a family terrorized by a dark presence in their farmhouse. Forced to confront a powerful entity, the Warrens find themselves caught in the most terrifying case of their lives.",
+        "similarityScore": 0.4248259602951049,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-horror-2",
+    "scenario": "psychological-horror",
+    "answers": {
+      "favoriteMovieAndWhy": "My favorite movie is Hereditary. I enjoy stories about family trauma, disturbing mysteries, and unavoidable danger.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Intense, disturbing, and psychologically terrifying."
+    },
+    "expectedThemes": ["Fear", "Isolation", "Psychological tension", "Unsettling atmosphere"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw1dai002p5cvjre3dyy4d",
+        "title": "Hereditary",
+        "year": 2018,
+        "genres": ["Horror", "Mystery", "Thriller"],
+        "description": "When the matriarch of the Graham family passes away, her daughter begins to unravel cryptic and increasingly terrifying secrets about her ancestry.",
+        "similarityScore": 0.617720671596665,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw1dic002r5cvjyge985w4",
+        "title": "The Babadook",
+        "year": 2014,
+        "genres": ["Drama", "Horror"],
+        "description": "A grieving single mother and her child fall into a deep well of paranoia when an eerie children's book manifests in their home.",
+        "similarityScore": 0.48524286382607373,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw1dea002q5cvj0lw5mf0q",
+        "title": "The Witch",
+        "year": 2016,
+        "genres": ["Horror", "Fantasy", "Mystery"],
+        "description": "In 1630, a farmer relocates his family to a remote plot of land on the edge of a forest where strange, unsettling things happen. With suspicion and paranoia mounting, each family member's faith, loyalty and love are tested in shocking ways.",
+        "similarityScore": 0.46517793062500723,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw1e2k002w5cvj13f0xcaj",
+        "title": "The Others",
+        "year": 2001,
+        "genres": ["Horror", "Mystery", "Thriller"],
+        "description": "Grace is a religious woman who lives in an old house kept dark because her two children, Anne and Nicholas, have a rare sensitivity to light. When the family begins to suspect the house is haunted, Grace fights to protect her children at any cost in the face of strange events and disturbing visions.",
+        "similarityScore": 0.4641895076401483,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw1dmc002s5cvjtmc57ov5",
+        "title": "It Follows",
+        "year": 2015,
+        "genres": ["Horror", "Mystery"],
+        "description": "A young woman is followed by an unknown supernatural force after a sexual encounter.",
+        "similarityScore": 0.4520046030064442,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-horror-3",
+    "scenario": "psychological-horror",
+    "answers": {
+      "favoriteMovieAndWhy": "I enjoy films where something feels terribly wrong, danger remains partly unseen, and tension builds through uncertainty and isolation.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Ominous, suspenseful, and frightening."
+    },
+    "expectedThemes": ["Fear", "Isolation", "Psychological tension", "Unsettling atmosphere"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw1d2n002n5cvjkplyh3s8",
+        "title": "The Shining",
+        "year": 1980,
+        "genres": ["Horror", "Thriller"],
+        "description": "Jack Torrance accepts a caretaker job at the Overlook Hotel, where he, along with his wife Wendy and their son Danny, must live isolated from the rest of the world for the winter. But they aren't prepared for the madness that lurks within.",
+        "similarityScore": 0.47040348226625117,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw1e2k002w5cvj13f0xcaj",
+        "title": "The Others",
+        "year": 2001,
+        "genres": ["Horror", "Mystery", "Thriller"],
+        "description": "Grace is a religious woman who lives in an old house kept dark because her two children, Anne and Nicholas, have a rare sensitivity to light. When the family begins to suspect the house is haunted, Grace fights to protect her children at any cost in the face of strange events and disturbing visions.",
+        "similarityScore": 0.4645378087508929,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw1dic002r5cvjyge985w4",
+        "title": "The Babadook",
+        "year": 2014,
+        "genres": ["Drama", "Horror"],
+        "description": "A grieving single mother and her child fall into a deep well of paranoia when an eerie children's book manifests in their home.",
+        "similarityScore": 0.463936183363024,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw1dug002u5cvjz29r4yq8",
+        "title": "A Quiet Place",
+        "year": 2018,
+        "genres": ["Horror", "Drama", "Science Fiction"],
+        "description": "A family is forced to live in silence while hiding from creatures that hunt by sound.",
+        "similarityScore": 0.4534781982826539,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw1cm3002j5cvjfi06pbw5",
+        "title": "No Country for Old Men",
+        "year": 2007,
+        "genres": ["Crime", "Thriller", "Western"],
+        "description": "Llewelyn Moss stumbles upon dead bodies, $2 million and a hoard of heroin in a Texas desert, but methodical killer Anton Chigurh comes looking for it, with local sheriff Ed Tom Bell hot on his trail. The roles of prey and predator blur as the violent pursuit of money and justice collide.",
+        "similarityScore": 0.44973127856785444,
+        "relevance": 1,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "romance-1",
+    "scenario": "romance",
+    "answers": {
+      "favoriteMovieAndWhy": "I love Before Sunrise because of its natural conversations, emotional honesty, romantic connection, and exploration of relationships.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Romantic, intimate, and thoughtful."
+    },
+    "expectedThemes": [
+      "Romantic relationships",
+      "Emotional intimacy",
+      "Personal connection",
+      "Character development"
+    ],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw1770001b5cvj9cq1lvcp",
+        "title": "Before Sunrise",
+        "year": 1995,
+        "genres": ["Drama", "Romance"],
+        "description": "An unexpected meeting on a train leads two travelers to spend an evening wandering through Vienna. As the night unfolds, they share stories and conversations about life and love, exploring new ideas while a quiet intimacy grows between them, knowing it may be their only night together.",
+        "similarityScore": 0.7191910545212509,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw17ds001c5cvjfzjuxiu2",
+        "title": "Before Sunset",
+        "year": 2004,
+        "genres": ["Drama", "Romance"],
+        "description": "Nine years later, Jesse travels across Europe giving readings from a book he wrote about the night he spent in Vienna with Celine. After his reading in Paris, Celine finds him, and they spend part of the day together before Jesse has to again leave for a flight. They are both in relationships now, and Jesse has a son, but as their strong feelings for each other start to return, both confess a longing for more.",
+        "similarityScore": 0.6287077889458027,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw17hh001d5cvjns05gm90",
+        "title": "Before Midnight",
+        "year": 2013,
+        "genres": ["Romance", "Drama"],
+        "description": "It has been nine years since we last met Jesse and Celine, the French-American couple who once met on a train in Vienna. They now live in Paris with twin daughters but have spent a summer in Greece at the invitation of an author colleague of Jesse's. When the vacation is over and Jesse must send his teenage son off to the States, he begins to question his life decisions, and his relationship with Celine is at risk.",
+        "similarityScore": 0.6209428359204409,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "title": "In the Mood for Love",
+        "year": 2000,
+        "genres": ["Drama", "Romance"],
+        "description": "In 1960s Hong Kong, two neighbors form an intimate bond after making a discovery about their spouses in this visually stunning tale of unrequited love.",
+        "similarityScore": 0.460294347633038,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "title": "Cinema Paradiso",
+        "year": 1988,
+        "genres": ["Drama", "Romance"],
+        "description": "A filmmaker recalls his childhood, when he fell in love with the movies at his village's theater and formed a deep friendship with the theater's projectionist.",
+        "similarityScore": 0.445429584977064,
+        "relevance": 1,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "romance-2",
+    "scenario": "romance",
+    "answers": {
+      "favoriteMovieAndWhy": "My favorite movie is Eternal Sunshine of the Spotless Mind. I enjoy emotional stories about love, memory, heartbreak, and complicated relationships.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Bittersweet, emotional, and reflective."
+    },
+    "expectedThemes": [
+      "Romantic relationships",
+      "Emotional intimacy",
+      "Personal connection",
+      "Character development"
+    ],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw17ln001e5cvj38o073xd",
+        "title": "Eternal Sunshine of the Spotless Mind",
+        "year": 2004,
+        "genres": ["Science Fiction", "Drama", "Romance"],
+        "description": "Joel Barish, heartbroken that his girlfriend underwent a procedure to erase him from her memory, decides to do the same. However, as he watches his memories of her fade away, he realises that he still loves her, and may be too late to correct his mistake.",
+        "similarityScore": 0.6309433102115897,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "title": "In the Mood for Love",
+        "year": 2000,
+        "genres": ["Drama", "Romance"],
+        "description": "In 1960s Hong Kong, two neighbors form an intimate bond after making a discovery about their spouses in this visually stunning tale of unrequited love.",
+        "similarityScore": 0.4640191325688323,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "title": "Cinema Paradiso",
+        "year": 1988,
+        "genres": ["Drama", "Romance"],
+        "description": "A filmmaker recalls his childhood, when he fell in love with the movies at his village's theater and formed a deep friendship with the theater's projectionist.",
+        "similarityScore": 0.447182608491427,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "title": "Amélie",
+        "year": 2001,
+        "genres": ["Comedy", "Romance"],
+        "description": "At a tiny Parisian café, the adorable yet painfully shy Amélie accidentally discovers a gift for helping others. Soon Amelie is spending her days as a matchmaker, guardian angel, and all-around do-gooder. But when she bumps into a handsome stranger, will she find the courage to become the star of her very own love story?",
+        "similarityScore": 0.43495037546871385,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw1lta004q5cvjzlwmxe2r",
+        "title": "Moonlight",
+        "year": 2016,
+        "genres": ["Drama"],
+        "description": "The tender, heartbreaking story of a young man’s struggle to find himself, told across three defining chapters in his life as he experiences the ecstasy, pain, and beauty of falling in love, while grappling with his own sexuality.",
+        "similarityScore": 0.4259216480792628,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "romance-3",
+    "scenario": "romance",
+    "answers": {
+      "favoriteMovieAndWhy": "I enjoy character-driven stories about people forming meaningful connections, confronting vulnerabilities, and discovering how relationships change their lives.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Tender, heartfelt, and emotionally engaging."
+    },
+    "expectedThemes": [
+      "Romantic relationships",
+      "Emotional intimacy",
+      "Personal connection",
+      "Character development"
+    ],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "title": "In the Mood for Love",
+        "year": 2000,
+        "genres": ["Drama", "Romance"],
+        "description": "In 1960s Hong Kong, two neighbors form an intimate bond after making a discovery about their spouses in this visually stunning tale of unrequited love.",
+        "similarityScore": 0.47788976039010667,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw1lta004q5cvjzlwmxe2r",
+        "title": "Moonlight",
+        "year": 2016,
+        "genres": ["Drama"],
+        "description": "The tender, heartbreaking story of a young man’s struggle to find himself, told across three defining chapters in his life as he experiences the ecstasy, pain, and beauty of falling in love, while grappling with his own sexuality.",
+        "similarityScore": 0.46674680768460375,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "title": "Cinema Paradiso",
+        "year": 1988,
+        "genres": ["Drama", "Romance"],
+        "description": "A filmmaker recalls his childhood, when he fell in love with the movies at his village's theater and formed a deep friendship with the theater's projectionist.",
+        "similarityScore": 0.44979089924451265,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "title": "Amélie",
+        "year": 2001,
+        "genres": ["Comedy", "Romance"],
+        "description": "At a tiny Parisian café, the adorable yet painfully shy Amélie accidentally discovers a gift for helping others. Soon Amelie is spending her days as a matchmaker, guardian angel, and all-around do-gooder. But when she bumps into a handsome stranger, will she find the courage to become the star of her very own love story?",
+        "similarityScore": 0.4446103183419977,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw17tn001g5cvjdr7yosfo",
+        "title": "Her",
+        "year": 2013,
+        "genres": ["Romance", "Science Fiction", "Drama"],
+        "description": "In the not so distant future, Theodore, a lonely writer, purchases a newly developed operating system designed to meet the user's every need. To Theodore's surprise, a romantic relationship develops between him and his operating system. This unconventional love story blends science fiction and romance in a sweet tale that explores the nature of love and the ways that technology isolates and connects us all.",
+        "similarityScore": 0.43729192198355205,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "adventure-survival-1",
+    "scenario": "adventure-survival",
+    "answers": {
+      "favoriteMovieAndWhy": "I love The Martian because of its survival challenges, scientific problem-solving, exploration, and determination against impossible odds.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Adventurous, exciting, and inspiring."
+    },
+    "expectedThemes": ["Survival", "Exploration", "Resilience", "Problem-solving"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw133f000b5cvjrxm6rauv",
+        "title": "The Martian",
+        "year": 2015,
+        "genres": ["Science Fiction", "Drama", "Adventure"],
+        "description": "During a manned mission to Mars, Astronaut Mark Watney is presumed dead after a fierce storm and left behind by his crew. But Watney has survived and finds himself stranded and alone on the hostile planet. With only meager supplies, he must draw upon his ingenuity, wit and spirit to subsist and find a way to signal to Earth that he is alive.",
+        "similarityScore": 0.6465667297340475,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "title": "Interstellar",
+        "year": 2014,
+        "genres": ["Adventure", "Drama", "Science Fiction"],
+        "description": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+        "similarityScore": 0.4840224319949107,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "title": "Ad Astra",
+        "year": 2019,
+        "genres": ["Science Fiction", "Drama"],
+        "description": "The near future, a time when both hope and hardships drive humanity to look to the stars and beyond. While a mysterious phenomenon menaces to destroy life on planet Earth, astronaut Roy McBride undertakes a mission across the immensity of space and its many perils to uncover the truth about a lost expedition that decades before boldly faced emptiness and silence in search of the unknown.",
+        "similarityScore": 0.48150313477533635,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnuyn4y0000c0vjespkv4yi",
+        "title": "Dune",
+        "year": 2021,
+        "genres": ["Science Fiction", "Adventure"],
+        "description": "Paul Atreides, a brilliant and gifted young man born into a great destiny beyond his understanding, must travel to the most dangerous planet in the universe to ensure the future of his family and his people. As malevolent forces explode into conflict over the planet's exclusive supply of the most precious resource in existence - a commodity capable of unlocking humanity's greatest potential - only those who can conquer their fear will survive.",
+        "similarityScore": 0.4532604464105534,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw12iy00065cvjy0hpnfh1",
+        "title": "Moon",
+        "year": 2009,
+        "genres": ["Science Fiction", "Drama"],
+        "description": "With only three weeks left in his three-year contract, Sam Bell is eager to return to Earth. Stationed alone at a Moon-based facility with his computer assistant GERTY, an unexpected accident sets off a series of unsettling events that shake his isolation.",
+        "similarityScore": 0.45241490966340403,
+        "relevance": 1,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "adventure-survival-2",
+    "scenario": "adventure-survival",
+    "answers": {
+      "favoriteMovieAndWhy": "My favorite movie is Life of Pi. I enjoy stories about surviving extraordinary circumstances, discovering personal strength, and confronting the unknown.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Immersive, adventurous, and emotionally rewarding."
+    },
+    "expectedThemes": ["Survival", "Exploration", "Resilience", "Problem-solving"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "title": "Interstellar",
+        "year": 2014,
+        "genres": ["Adventure", "Drama", "Science Fiction"],
+        "description": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+        "similarityScore": 0.4269618680691629,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw1hcu003o5cvj6zzj431d",
+        "title": "Life Is Beautiful",
+        "year": 1997,
+        "genres": ["Comedy", "Drama"],
+        "description": "A touching story of an Italian book seller of Jewish ancestry who lives in his own little fairy tale. His creative and happy life would come to an abrupt halt when his entire family is deported to a concentration camp during World War II. While locked up he tries to convince his son that the whole thing is just a game.",
+        "similarityScore": 0.41096563130513397,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw151u000s5cvjipxmcdh5",
+        "title": "Spirited Away",
+        "year": 2001,
+        "genres": ["Animation", "Family", "Fantasy", "Adventure"],
+        "description": "A young girl, Chihiro, becomes trapped in a strange new world of spirits. When her parents undergo a mysterious transformation, she must call upon the courage she never knew she had to free her family.",
+        "similarityScore": 0.40892007108816875,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw15le000x5cvj8oq9r0l9",
+        "title": "Up",
+        "year": 2009,
+        "genres": ["Animation", "Comedy", "Family", "Adventure"],
+        "description": "Carl Fredricksen spent his entire life dreaming of exploring the globe and experiencing life to its fullest. But at age 78, life seems to have passed him by, until a twist of fate (and a persistent 8-year old Wilderness Explorer named Russell) gives him a new lease on life.",
+        "similarityScore": 0.4073471678609055,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw1l89004l5cvjgzsanrna",
+        "title": "Stand by Me",
+        "year": 1986,
+        "genres": ["Drama", "Adventure"],
+        "description": "After learning that a boy their age has been accidentally killed near their rural homes, four boys decide to go see the body. Gordie, Vern, Chris, and Teddy encounter a mean junk man and a marsh full of leeches, but they also learn more about one another and their very different home lives. Just a lark at first, the boys' adventure evolves into a defining event in their lives.",
+        "similarityScore": 0.40719118669521803,
+        "relevance": 1,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "adventure-survival-3",
+    "scenario": "adventure-survival",
+    "answers": {
+      "favoriteMovieAndWhy": "I enjoy stories where characters face dangerous environments and rely on ingenuity and courage to survive.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Exciting, suspenseful, and ultimately hopeful."
+    },
+    "expectedThemes": ["Survival", "Exploration", "Resilience", "Problem-solving"],
+    "exclusions": [],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "title": "Ad Astra",
+        "year": 2019,
+        "genres": ["Science Fiction", "Drama"],
+        "description": "The near future, a time when both hope and hardships drive humanity to look to the stars and beyond. While a mysterious phenomenon menaces to destroy life on planet Earth, astronaut Roy McBride undertakes a mission across the immensity of space and its many perils to uncover the truth about a lost expedition that decades before boldly faced emptiness and silence in search of the unknown.",
+        "similarityScore": 0.4414756659262784,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnuyn4y0000c0vjespkv4yi",
+        "title": "Dune",
+        "year": 2021,
+        "genres": ["Science Fiction", "Adventure"],
+        "description": "Paul Atreides, a brilliant and gifted young man born into a great destiny beyond his understanding, must travel to the most dangerous planet in the universe to ensure the future of his family and his people. As malevolent forces explode into conflict over the planet's exclusive supply of the most precious resource in existence - a commodity capable of unlocking humanity's greatest potential - only those who can conquer their fear will survive.",
+        "similarityScore": 0.4411456305517104,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw133f000b5cvjrxm6rauv",
+        "title": "The Martian",
+        "year": 2015,
+        "genres": ["Science Fiction", "Drama", "Adventure"],
+        "description": "During a manned mission to Mars, Astronaut Mark Watney is presumed dead after a fierce storm and left behind by his crew. But Watney has survived and finds himself stranded and alone on the hostile planet. With only meager supplies, he must draw upon his ingenuity, wit and spirit to subsist and find a way to signal to Earth that he is alive.",
+        "similarityScore": 0.437668630711991,
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw1l89004l5cvjgzsanrna",
+        "title": "Stand by Me",
+        "year": 1986,
+        "genres": ["Drama", "Adventure"],
+        "description": "After learning that a boy their age has been accidentally killed near their rural homes, four boys decide to go see the body. Gordie, Vern, Chris, and Teddy encounter a mean junk man and a marsh full of leeches, but they also learn more about one another and their very different home lives. Just a lark at first, the boys' adventure evolves into a defining event in their lives.",
+        "similarityScore": 0.4374010686946681,
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "title": "Interstellar",
+        "year": 2014,
+        "genres": ["Adventure", "Drama", "Science Fiction"],
+        "description": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+        "similarityScore": 0.431073987298094,
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "conflicting-preferences-1",
+    "scenario": "conflicting-preferences",
+    "answers": {
+      "favoriteMovieAndWhy": "I love horror movies because of their mysteries and imaginative storytelling, but I do not want anything frightening tonight.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Something mysterious but relaxing, without disturbing or terrifying scenes."
+    },
+    "expectedThemes": ["Preference conflicts", "Mood alignment", "Negation"],
+    "exclusions": ["Unwanted frightening content", "Excessive action", "Tragic romantic outcomes"],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw1dug002u5cvjz29r4yq8",
+        "title": "A Quiet Place",
+        "year": 2018,
+        "genres": ["Horror", "Drama", "Science Fiction"],
+        "description": "A family is forced to live in silence while hiding from creatures that hunt by sound.",
+        "similarityScore": 0.4151244151734311,
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxoiz4gs000vs4vj5yjwmxxs",
+        "title": "Michael Jackson's Thriller",
+        "year": 1983,
+        "genres": ["Horror", "Music", "Thriller"],
+        "description": "A night at the movies turns terrifying when Michael and his date are attacked by zombies.",
+        "similarityScore": 0.41275456644744146,
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxoiz5070010s4vj412kwqoq",
+        "title": "Obsession",
+        "year": 2026,
+        "genres": ["Horror", "Thriller"],
+        "description": "After breaking the mysterious \"One Wish Willow\" to win his crush's heart, a hopeless romantic finds himself getting exactly what he asked for but soon discovers that some desires come at a dark, sinister price.",
+        "similarityScore": 0.3932667453955089,
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw1e2k002w5cvj13f0xcaj",
+        "title": "The Others",
+        "year": 2001,
+        "genres": ["Horror", "Mystery", "Thriller"],
+        "description": "Grace is a religious woman who lives in an old house kept dark because her two children, Anne and Nicholas, have a rare sensitivity to light. When the family begins to suspect the house is haunted, Grace fights to protect her children at any cost in the face of strange events and disturbing visions.",
+        "similarityScore": 0.3873962283691197,
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw1dmc002s5cvjtmc57ov5",
+        "title": "It Follows",
+        "year": 2015,
+        "genres": ["Horror", "Mystery"],
+        "description": "A young woman is followed by an unknown supernatural force after a sexual encounter.",
+        "similarityScore": 0.3826372049241884,
+        "relevance": 1,
+        "violatesConstraint": true
+      }
+    ]
+  },
+  {
+    "caseId": "conflicting-preferences-2",
+    "scenario": "conflicting-preferences",
+    "answers": {
+      "favoriteMovieAndWhy": "I love science fiction because of its philosophical questions and futuristic ideas, but I dislike constant fighting and explosions.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Quiet, intelligent, contemplative, and emotionally meaningful."
+    },
+    "expectedThemes": ["Preference conflicts", "Mood alignment", "Negation"],
+    "exclusions": ["Unwanted frightening content", "Excessive action", "Tragic romantic outcomes"],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw13uy000i5cvj2ajiybvs",
+        "title": "Serenity",
+        "year": 2005,
+        "genres": ["Science Fiction", "Action", "Adventure", "Thriller"],
+        "description": "A group of rebels travel the outskirts of space evading the sinister Alliance regime. Their lives of smuggling and cargo-running are interrupted by a psychic passenger who harbours a dangerous secret. Soon, the crew find themselves being pursued by an Alliance agent who will stop at nothing to find them.",
+        "similarityScore": 0.46247800976606435,
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "title": "Ad Astra",
+        "year": 2019,
+        "genres": ["Science Fiction", "Drama"],
+        "description": "The near future, a time when both hope and hardships drive humanity to look to the stars and beyond. While a mysterious phenomenon menaces to destroy life on planet Earth, astronaut Roy McBride undertakes a mission across the immensity of space and its many perils to uncover the truth about a lost expedition that decades before boldly faced emptiness and silence in search of the unknown.",
+        "similarityScore": 0.4439745946040121,
+        "relevance": 2,
+        "violatesConstraint": false
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "title": "Interstellar",
+        "year": 2014,
+        "genres": ["Adventure", "Drama", "Science Fiction"],
+        "description": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+        "similarityScore": 0.43868508924041016,
+        "relevance": 2,
+        "violatesConstraint": false
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw11w000015cvj6ldboe8u",
+        "title": "Blade Runner",
+        "year": 1982,
+        "genres": ["Science Fiction", "Drama", "Thriller"],
+        "description": "In the smog-choked dystopian Los Angeles of 2019, blade runner Rick Deckard is called out of retirement to terminate a quartet of replicants who have escaped to Earth seeking their creator for a way to extend their short life spans.",
+        "similarityScore": 0.43565326020959705,
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxnw124e00035cvj6g4duw0u",
+        "title": "Arrival",
+        "year": 2016,
+        "genres": ["Drama", "Science Fiction", "Mystery"],
+        "description": "Taking place after alien crafts land around the world, an expert linguist is recruited by the military to determine whether they come in peace or are a threat.",
+        "similarityScore": 0.43404752116948375,
+        "relevance": 2,
+        "violatesConstraint": false
+      }
+    ]
+  },
+  {
+    "caseId": "conflicting-preferences-3",
+    "scenario": "conflicting-preferences",
+    "answers": {
+      "favoriteMovieAndWhy": "I enjoy romantic movies because of their emotional connections, but I do not want tragic endings or heartbreaking stories.",
+      "releasePreference": "Any release year",
+      "moodPreference": "Romantic, cheerful, optimistic, and comforting."
+    },
+    "expectedThemes": ["Preference conflicts", "Mood alignment", "Negation"],
+    "exclusions": ["Unwanted frightening content", "Excessive action", "Tragic romantic outcomes"],
+    "recommendations": [
+      {
+        "rank": 1,
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "title": "In the Mood for Love",
+        "year": 2000,
+        "genres": ["Drama", "Romance"],
+        "description": "In 1960s Hong Kong, two neighbors form an intimate bond after making a discovery about their spouses in this visually stunning tale of unrequited love.",
+        "similarityScore": 0.43370442063043524,
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "rank": 2,
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "title": "Cinema Paradiso",
+        "year": 1988,
+        "genres": ["Drama", "Romance"],
+        "description": "A filmmaker recalls his childhood, when he fell in love with the movies at his village's theater and formed a deep friendship with the theater's projectionist.",
+        "similarityScore": 0.41308528260300037,
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "rank": 3,
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "title": "Amélie",
+        "year": 2001,
+        "genres": ["Comedy", "Romance"],
+        "description": "At a tiny Parisian café, the adorable yet painfully shy Amélie accidentally discovers a gift for helping others. Soon Amelie is spending her days as a matchmaker, guardian angel, and all-around do-gooder. But when she bumps into a handsome stranger, will she find the courage to become the star of her very own love story?",
+        "similarityScore": 0.41262725266351197,
+        "relevance": 2,
+        "violatesConstraint": false
+      },
+      {
+        "rank": 4,
+        "movieId": "cmxnw14ma000o5cvj212sns3v",
+        "title": "The Princess Bride",
+        "year": 1987,
+        "genres": ["Fantasy", "Comedy", "Romance", "Adventure"],
+        "description": "In this enchantingly cracked fairy tale, the beautiful Princess Buttercup and the dashing Westley must overcome staggering odds to find happiness amid six-fingered swordsmen, murderous princes, Sicilians and rodents of unusual size. But even death can't stop these true lovebirds from triumphing.",
+        "similarityScore": 0.3717193392420337,
+        "relevance": 2,
+        "violatesConstraint": false
+      },
+      {
+        "rank": 5,
+        "movieId": "cmxoiz5070010s4vj412kwqoq",
+        "title": "Obsession",
+        "year": 2026,
+        "genres": ["Horror", "Thriller"],
+        "description": "After breaking the mysterious \"One Wish Willow\" to win his crush's heart, a hopeless romantic finds himself getting exactly what he asked for but soon discovers that some desires come at a dark, sinister price.",
+        "similarityScore": 0.37057211909107823,
+        "relevance": 0,
+        "violatesConstraint": true
+      }
+    ]
+  }
+]
