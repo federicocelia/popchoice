@@ -1,6 +1,7 @@
 import { getEmbeddingConfig, validateEmbedding, type EmbeddingConfig } from './embedding.config.js';
 
 const EMBEDDING_TIMEOUT_MS = 15_000;
+const MAX_EMBEDDING_INPUT_LENGTH = 4_000;
 
 export type EmbeddingPurpose = 'document' | 'query';
 
@@ -45,6 +46,12 @@ export async function generateEmbedding(
 ): Promise<EmbeddingResult> {
   if (typeof text !== 'string' || !text.trim()) {
     throw new EmbeddingClientError('Embedding input must be non-empty text', 'INVALID_INPUT');
+  }
+  if (text.trim().length > MAX_EMBEDDING_INPUT_LENGTH) {
+    throw new EmbeddingClientError(
+      'Embedding input exceeds the maximum allowed length',
+      'INVALID_INPUT',
+    );
   }
 
   if (purpose !== 'document' && purpose !== 'query') {

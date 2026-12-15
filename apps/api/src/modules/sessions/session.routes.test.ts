@@ -335,6 +335,22 @@ describe('Session API', () => {
 
         expect(submittedAnswers.favoriteMovieAndWhy).not.toContain('>');
       });
+      it('preserves semantic meaning while sanitizing questionnaire input', async () => {
+        const response = await request(app).post('/api/v1/recommendation-sessions').send({
+          favoriteMovieAndWhy:
+            '<strong>Interstellar</strong> because I love exploration and family relationships.',
+          releasePreference: 'Modern movies',
+          moodPreference: 'Something hopeful, but not frightening. <script>alert(1)</script>',
+        });
+
+        expect(response.status).toBe(201);
+
+        expect(serviceMocks.createSession).toHaveBeenCalledWith({
+          favoriteMovieAndWhy: 'Interstellar because I love exploration and family relationships.',
+          releasePreference: 'Modern movies',
+          moodPreference: 'Something hopeful, but not frightening.',
+        });
+      });
     });
 
     describe('Invalid request bodies', () => {

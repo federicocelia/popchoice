@@ -247,4 +247,39 @@ describe('generateEmbedding', () => {
       EmbeddingClientError,
     );
   });
+
+  it('rejects oversized input before contacting the provider', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(generateEmbedding('a'.repeat(4001), 'query', config)).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+      message: 'Embedding input exceeds the maximum allowed length',
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts input at the maximum allowed length', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(mockResponse());
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await generateEmbedding('a'.repeat(4000), 'query', config);
+
+    expect(result.vector).toHaveLength(1536);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('validates input length after trimming surrounding whitespace', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(mockResponse());
+    vi.stubGlobal('fetch', fetchMock);
+
+    await generateEmbedding(`   ${'a'.repeat(4000)}   `, 'query', config);
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    const [, options] = fetchMock.mock.calls[0];
+
+    expect(JSON.parse(options.body).input).toBe('a'.repeat(4000));
+  });
 });
