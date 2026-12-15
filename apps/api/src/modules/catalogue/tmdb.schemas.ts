@@ -26,6 +26,7 @@ export const tmdbMovieDetailsSchema = tmdbMovieBaseSchema.extend({
       name: z.string().min(1),
     }),
   ),
+  runtime: z.number().int().nonnegative().nullable(),
 
   vote_average: z.number().finite().min(0).max(10),
 

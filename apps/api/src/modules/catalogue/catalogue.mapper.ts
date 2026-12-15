@@ -97,6 +97,13 @@ export function mapTmdbMovieToPrisma(movie: TmdbMovieDetails): Prisma.MovieCreat
       ? movie.voteAverage
       : null;
 
+  const runtime =
+    movie.runtimeMinutes !== null &&
+    Number.isSafeInteger(movie.runtimeMinutes) &&
+    movie.runtimeMinutes > 0
+      ? `${movie.runtimeMinutes} min`
+      : null;
+
   return {
     tmdbId: movie.id,
     title,
@@ -106,7 +113,7 @@ export function mapTmdbMovieToPrisma(movie: TmdbMovieDetails): Prisma.MovieCreat
     posterUrl: buildPosterUrl(movie.posterPath),
 
     certificate: null,
-    runtime: null,
+    runtime,
     rating,
   };
 }

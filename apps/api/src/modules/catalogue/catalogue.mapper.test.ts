@@ -12,6 +12,7 @@ const validMovie: TmdbMovieDetails = {
   genres: ['Science Fiction', 'Adventure', 'Drama'],
   voteAverage: 8.4,
   voteCount: 1500,
+  runtimeMinutes: 155,
 };
 
 function createMovie(overrides: Partial<TmdbMovieDetails> = {}): TmdbMovieDetails {
@@ -35,7 +36,7 @@ describe('mapTmdbMovieToPrisma', () => {
         genres: ['Science Fiction', 'Adventure', 'Drama'],
         posterUrl: 'https://image.tmdb.org/t/p/w500/example123.jpg',
         certificate: null,
-        runtime: null,
+        runtime: '155 min',
         rating: 8.4,
       });
     });
@@ -276,12 +277,12 @@ describe('mapTmdbMovieToPrisma', () => {
       });
     });
 
-    it('preserves unavailable certificate and runtime metadata', () => {
+    it('preserves unavailable certificate metadata and maps genuine runtime', () => {
       const result = mapTmdbMovieToPrisma(validMovie);
 
       expect(result).toMatchObject({
         certificate: null,
-        runtime: null,
+        runtime: '155 min',
       });
     });
   });
@@ -374,5 +375,25 @@ describe('mapTmdbMovieToPrisma', () => {
         rating: null,
       });
     });
+  });
+  describe('runtime mapping', () => {
+    it('maps a genuine TMDB runtime into the existing database format', () => {
+      const result = mapTmdbMovieToPrisma(createMovie({ runtimeMinutes: 155 }));
+
+      expect(result).toMatchObject({
+        runtime: '155 min',
+      });
+    });
+
+    it.each([null, 0, -1, 1.5, NaN, Infinity])(
+      'does not invent runtime for unavailable or invalid value %s',
+      (runtimeMinutes) => {
+        const result = mapTmdbMovieToPrisma(createMovie({ runtimeMinutes }));
+
+        expect(result).toMatchObject({
+          runtime: null,
+        });
+      },
+    );
   });
 });

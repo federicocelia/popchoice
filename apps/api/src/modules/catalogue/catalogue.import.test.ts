@@ -4,9 +4,7 @@ import type { TmdbMovieDetails } from './tmdb.types.js';
 
 const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
-  create: vi.fn(),
-  update: vi.fn(),
-  delete: vi.fn(),
+  upsert: vi.fn(),
   getTmdbMovieDetails: vi.fn(),
   mapTmdbMovieToPrisma: vi.fn(),
 }));
@@ -15,9 +13,7 @@ vi.mock('../../lib/prisma.js', () => ({
   prisma: {
     movie: {
       findUnique: mocks.findUnique,
-      create: mocks.create,
-      update: mocks.update,
-      delete: mocks.delete,
+      upsert: mocks.upsert,
     },
   },
 }));
@@ -41,6 +37,7 @@ const validMovie: TmdbMovieDetails = {
   genres: ['Science Fiction', 'Adventure'],
   voteAverage: 8.4,
   voteCount: 1500,
+  runtimeMinutes: 155,
 };
 
 const validMovieData = {
@@ -49,20 +46,41 @@ const validMovieData = {
   year: 2021,
   description: 'A young nobleman must navigate political conflict and survival on a desert planet.',
   genres: ['Science Fiction', 'Adventure'],
-  posterUrl: 'https://image.tmdb.org/t/p/w500/example.jpg',
+  posterUrl: 'https://image.tmdb.org/t/p/w500/example.jpg' as string | null,
   certificate: null,
-  runtime: null,
-  rating: 8.4,
+  runtime: '155 min' as string | null,
+  rating: 8.4 as number | null,
 };
+
+function createMovie(overrides: Partial<TmdbMovieDetails> = {}): TmdbMovieDetails {
+  return {
+    ...validMovie,
+    ...overrides,
+  };
+}
+
+function createMovieData(overrides: Partial<typeof validMovieData> = {}) {
+  return {
+    ...validMovieData,
+    ...overrides,
+  };
+}
+
+function expectNoPersistence(): void {
+  expect(mocks.findUnique).not.toHaveBeenCalled();
+  expect(mocks.upsert).not.toHaveBeenCalled();
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
 
-  mocks.findUnique.mockResolvedValue(null);
   mocks.getTmdbMovieDetails.mockResolvedValue(validMovie);
+
   mocks.mapTmdbMovieToPrisma.mockReturnValue(validMovieData);
 
-  mocks.create.mockResolvedValue({
+  mocks.findUnique.mockResolvedValue(null);
+
+  mocks.upsert.mockResolvedValue({
     id: 'local-movie-id',
     ...validMovieData,
   });
@@ -70,142 +88,390 @@ beforeEach(() => {
 
 describe('importCatalogueSample', () => {
   describe('input validation', () => {
-    it('rejects an empty list', async () => {
+    it('rejects an empty movie list', async () => {
       await expect(importCatalogueSample([])).rejects.toThrow(
         'Provide between 1 and 10 unique, positive TMDB movie IDs',
       );
 
-      expect(mocks.findUnique).not.toHaveBeenCalled();
-      expect(mocks.create).not.toHaveBeenCalled();
+      expect(mocks.getTmdbMovieDetails).not.toHaveBeenCalled();
+      expectNoPersistence();
     });
 
-    it('rejects more than 10 IDs', async () => {
+    it('rejects more than 10 movie IDs', async () => {
       const ids = Array.from({ length: 11 }, (_, index) => index + 1);
 
       await expect(importCatalogueSample(ids)).rejects.toThrow();
 
-      expect(mocks.create).not.toHaveBeenCalled();
+      expect(mocks.getTmdbMovieDetails).not.toHaveBeenCalled();
+      expectNoPersistence();
     });
 
-    it.each([0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
-      'rejects invalid ID %s',
+    it.each([0, -1, 1.5, NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER + 1])(
+      'rejects invalid TMDB ID %s',
       async (id) => {
         await expect(importCatalogueSample([id])).rejects.toThrow();
 
-        expect(mocks.findUnique).not.toHaveBeenCalled();
-        expect(mocks.create).not.toHaveBeenCalled();
+        expect(mocks.getTmdbMovieDetails).not.toHaveBeenCalled();
+        expectNoPersistence();
       },
     );
 
-    it('rejects duplicate IDs', async () => {
+    it('rejects duplicate TMDB IDs', async () => {
       await expect(importCatalogueSample([438631, 438631])).rejects.toThrow();
 
-      expect(mocks.create).not.toHaveBeenCalled();
+      expect(mocks.getTmdbMovieDetails).not.toHaveBeenCalled();
+      expectNoPersistence();
+    });
+
+    it('rejects the entire batch when one ID is invalid', async () => {
+      await expect(importCatalogueSample([100, 200, -1, 300])).rejects.toThrow();
+
+      expect(mocks.getTmdbMovieDetails).not.toHaveBeenCalled();
+      expectNoPersistence();
     });
   });
 
-  describe('successful imports', () => {
-    it('imports one valid movie', async () => {
+  describe('new movie imports', () => {
+    it('creates a new movie using its TMDB identity', async () => {
       const result = await importCatalogueSample([438631]);
 
       expect(result).toEqual({
         requested: 1,
         imported: 1,
+        updated: 0,
         skipped: 0,
         failed: 0,
       });
+
+      expect(mocks.getTmdbMovieDetails).toHaveBeenCalledExactlyOnceWith(438631);
+
+      expect(mocks.mapTmdbMovieToPrisma).toHaveBeenCalledExactlyOnceWith(validMovie);
 
       expect(mocks.findUnique).toHaveBeenCalledWith({
         where: { tmdbId: 438631 },
         select: { id: true },
       });
 
-      expect(mocks.getTmdbMovieDetails).toHaveBeenCalledWith(438631);
-
-      expect(mocks.mapTmdbMovieToPrisma).toHaveBeenCalledWith(validMovie);
-
-      expect(mocks.create).toHaveBeenCalledWith({
-        data: validMovieData,
+      expect(mocks.upsert).toHaveBeenCalledWith({
+        where: { tmdbId: 438631 },
+        create: validMovieData,
+        update: {
+          title: 'Dune',
+          year: 2021,
+          description: validMovieData.description,
+          genres: ['Science Fiction', 'Adventure'],
+          rating: 8.4,
+          posterUrl: validMovieData.posterUrl,
+          runtime: '155 min',
+        },
       });
     });
 
-    it('imports multiple valid movies', async () => {
-      mocks.getTmdbMovieDetails.mockImplementation(async (id: number) => ({
-        ...validMovie,
-        id,
-      }));
+    it('does not assign a local movie ID during creation', async () => {
+      await importCatalogueSample([438631]);
 
-      mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) => ({
-        ...validMovieData,
-        tmdbId: movie.id,
-      }));
+      const upsertArguments = mocks.upsert.mock.calls[0]?.[0];
+
+      expect(upsertArguments.create).not.toHaveProperty('id');
+      expect(upsertArguments.where).toEqual({
+        tmdbId: 438631,
+      });
+    });
+
+    it('imports multiple movies with distinct TMDB identities', async () => {
+      mocks.getTmdbMovieDetails.mockImplementation(async (id: number) => createMovie({ id }));
+
+      mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) =>
+        createMovieData({ tmdbId: movie.id }),
+      );
 
       const result = await importCatalogueSample([100, 200, 300]);
 
       expect(result).toEqual({
         requested: 3,
         imported: 3,
+        updated: 0,
         skipped: 0,
         failed: 0,
       });
 
-      expect(mocks.create).toHaveBeenCalledTimes(3);
+      expect(mocks.upsert).toHaveBeenCalledTimes(3);
+
+      expect(mocks.upsert.mock.calls.map(([arguments_]) => arguments_.where.tmdbId)).toEqual([
+        100, 200, 300,
+      ]);
     });
 
-    it('accepts exactly 10 movies', async () => {
+    it('accepts exactly 10 unique movie IDs', async () => {
       const ids = Array.from({ length: 10 }, (_, index) => index + 1);
 
-      mocks.getTmdbMovieDetails.mockImplementation(async (id: number) => ({
-        ...validMovie,
-        id,
-      }));
+      mocks.getTmdbMovieDetails.mockImplementation(async (id: number) => createMovie({ id }));
 
-      mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) => ({
-        ...validMovieData,
-        tmdbId: movie.id,
-      }));
+      mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) =>
+        createMovieData({ tmdbId: movie.id }),
+      );
 
       const result = await importCatalogueSample(ids);
 
-      expect(result.imported).toBe(10);
-      expect(mocks.create).toHaveBeenCalledTimes(10);
+      expect(result).toEqual({
+        requested: 10,
+        imported: 10,
+        updated: 0,
+        skipped: 0,
+        failed: 0,
+      });
+
+      expect(mocks.upsert).toHaveBeenCalledTimes(10);
     });
   });
 
-  describe('existing catalogue preservation', () => {
-    it('skips existing movies', async () => {
+  describe('existing movie updates', () => {
+    beforeEach(() => {
       mocks.findUnique.mockResolvedValue({
         id: 'existing-local-id',
       });
+    });
+
+    it('updates an existing movie instead of reporting a new import', async () => {
+      const result = await importCatalogueSample([438631]);
+
+      expect(result).toEqual({
+        requested: 1,
+        imported: 0,
+        updated: 1,
+        skipped: 0,
+        failed: 0,
+      });
+
+      expect(mocks.upsert).toHaveBeenCalledOnce();
+    });
+
+    it('preserves the existing local movie identity', async () => {
+      await importCatalogueSample([438631]);
+
+      const upsertArguments = mocks.upsert.mock.calls[0]?.[0];
+
+      expect(upsertArguments.where).toEqual({
+        tmdbId: 438631,
+      });
+
+      expect(upsertArguments.update).not.toHaveProperty('id');
+      expect(upsertArguments.update).not.toHaveProperty('tmdbId');
+      expect(upsertArguments.update).not.toHaveProperty('createdAt');
+    });
+
+    it('updates genuine changed movie metadata', async () => {
+      const updatedMovie = createMovie({
+        title: 'Dune: Updated Title',
+        overview: 'An updated description from TMDB.',
+        genres: ['Science Fiction', 'Drama'],
+        voteAverage: 8.7,
+        voteCount: 2000,
+      });
+
+      const updatedData = createMovieData({
+        title: updatedMovie.title,
+        description: updatedMovie.overview,
+        genres: updatedMovie.genres,
+        rating: 8.7,
+      });
+
+      mocks.getTmdbMovieDetails.mockResolvedValue(updatedMovie);
+
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(updatedData);
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.updated).toBe(1);
+
+      expect(mocks.upsert).toHaveBeenCalledWith({
+        where: { tmdbId: 438631 },
+        create: updatedData,
+        update: {
+          title: 'Dune: Updated Title',
+          year: 2021,
+          description: 'An updated description from TMDB.',
+          genres: ['Science Fiction', 'Drama'],
+          rating: 8.7,
+          posterUrl: updatedData.posterUrl,
+          runtime: '155 min',
+        },
+      });
+    });
+
+    it('preserves existing posters when TMDB provides none', async () => {
+      const movieWithoutPoster = createMovie({
+        posterPath: null,
+      });
+
+      const dataWithoutPoster = createMovieData({
+        posterUrl: null,
+      });
+
+      mocks.getTmdbMovieDetails.mockResolvedValue(movieWithoutPoster);
+
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(dataWithoutPoster);
+
+      await importCatalogueSample([438631]);
+
+      const upsertArguments = mocks.upsert.mock.calls[0]?.[0];
+
+      expect(upsertArguments.create.posterUrl).toBeNull();
+
+      expect(upsertArguments.update).not.toHaveProperty('posterUrl');
+    });
+
+    it('updates runtime while preserving certificate metadata', async () => {
+      await importCatalogueSample([438631]);
+
+      const updateData = mocks.upsert.mock.calls[0]?.[0]?.update;
+
+      expect(updateData).not.toHaveProperty('certificate');
+      expect(updateData).toHaveProperty('runtime', '155 min');
+    });
+    it('preserves an existing runtime when TMDB provides none', async () => {
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(
+        createMovieData({
+          runtime: null,
+        }),
+      );
+
+      await importCatalogueSample([438631]);
+
+      const updateData = mocks.upsert.mock.calls[0]?.[0]?.update;
+
+      expect(updateData).not.toHaveProperty('runtime');
+    });
+
+    it('allows a missing audience rating to become null', async () => {
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(
+        createMovieData({
+          rating: null,
+        }),
+      );
+
+      await importCatalogueSample([438631]);
+
+      const updateData = mocks.upsert.mock.calls[0]?.[0]?.update;
+
+      expect(updateData.rating).toBeNull();
+    });
+  });
+
+  describe('repeated imports', () => {
+    it('uses the same TMDB identity on successive imports', async () => {
+      mocks.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'stable-local-id' });
+
+      const first = await importCatalogueSample([438631]);
+      const second = await importCatalogueSample([438631]);
+
+      expect(first).toEqual({
+        requested: 1,
+        imported: 1,
+        updated: 0,
+        skipped: 0,
+        failed: 0,
+      });
+
+      expect(second).toEqual({
+        requested: 1,
+        imported: 0,
+        updated: 1,
+        skipped: 0,
+        failed: 0,
+      });
+
+      expect(mocks.upsert).toHaveBeenCalledTimes(2);
+
+      for (const [arguments_] of mocks.upsert.mock.calls) {
+        expect(arguments_.where).toEqual({
+          tmdbId: 438631,
+        });
+
+        expect(arguments_.update).not.toHaveProperty('id');
+      }
+    });
+
+    it('does not use movie titles as unique identifiers', async () => {
+      mocks.getTmdbMovieDetails.mockImplementation(async (id: number) =>
+        createMovie({
+          id,
+          title: 'The Same Title',
+        }),
+      );
+
+      mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) =>
+        createMovieData({
+          tmdbId: movie.id,
+          title: movie.title,
+        }),
+      );
+
+      const result = await importCatalogueSample([100, 200]);
+
+      expect(result.imported).toBe(2);
+
+      expect(mocks.upsert.mock.calls.map(([arguments_]) => arguments_.where)).toEqual([
+        { tmdbId: 100 },
+        { tmdbId: 200 },
+      ]);
+    });
+  });
+
+  describe('manual catalogue preservation', () => {
+    it('does not reconcile movies using title or release year', async () => {
+      mocks.findUnique.mockResolvedValue(null);
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.imported).toBe(1);
+
+      expect(mocks.findUnique).toHaveBeenCalledWith({
+        where: { tmdbId: 438631 },
+        select: { id: true },
+      });
+
+      expect(mocks.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tmdbId: 438631 },
+        }),
+      );
+    });
+
+    it('does not perform manual record updates', async () => {
+      await importCatalogueSample([438631]);
+
+      const upsertArguments = mocks.upsert.mock.calls[0]?.[0];
+
+      expect(upsertArguments.where).toEqual({
+        tmdbId: 438631,
+      });
+
+      expect(upsertArguments.update).not.toHaveProperty('tmdbId');
+      expect(upsertArguments.update).not.toHaveProperty('id');
+    });
+  });
+
+  describe('metadata integrity', () => {
+    it('rejects mismatched TMDB identities before database access', async () => {
+      mocks.getTmdbMovieDetails.mockResolvedValue(createMovie({ id: 999 }));
 
       const result = await importCatalogueSample([438631]);
 
       expect(result).toEqual({
         requested: 1,
         imported: 0,
-        skipped: 1,
-        failed: 0,
+        updated: 0,
+        skipped: 0,
+        failed: 1,
       });
 
-      expect(mocks.getTmdbMovieDetails).not.toHaveBeenCalled();
-      expect(mocks.create).not.toHaveBeenCalled();
+      expect(mocks.mapTmdbMovieToPrisma).not.toHaveBeenCalled();
+
+      expectNoPersistence();
     });
 
-    it('never updates or deletes existing movies', async () => {
-      mocks.findUnique.mockResolvedValue({
-        id: 'existing-local-id',
-      });
-
-      await importCatalogueSample([438631]);
-
-      expect(mocks.create).not.toHaveBeenCalled();
-      expect(mocks.update).not.toHaveBeenCalled();
-      expect(mocks.delete).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('metadata integrity', () => {
-    it('skips metadata rejected by the mapper', async () => {
+    it('skips movies rejected by the mapper', async () => {
       mocks.mapTmdbMovieToPrisma.mockReturnValue(null);
 
       const result = await importCatalogueSample([438631]);
@@ -213,51 +479,42 @@ describe('importCatalogueSample', () => {
       expect(result).toEqual({
         requested: 1,
         imported: 0,
+        updated: 0,
         skipped: 1,
         failed: 0,
       });
 
-      expect(mocks.create).not.toHaveBeenCalled();
+      expectNoPersistence();
     });
 
-    it('rejects mismatched TMDB identities', async () => {
-      mocks.getTmdbMovieDetails.mockResolvedValue({
-        ...validMovie,
-        id: 999,
-      });
+    it('persists verified runtime while excluding unavailable certificate metadata', async () => {
+      await importCatalogueSample([438631]);
+
+      const upsertArguments = mocks.upsert.mock.calls[0]?.[0];
+
+      expect(upsertArguments.create).toEqual(validMovieData);
+
+      expect(upsertArguments.update).not.toHaveProperty('certificate');
+
+      expect(upsertArguments.update).toHaveProperty('runtime', '155 min');
+    });
+  });
+
+  describe('failure isolation', () => {
+    it('handles TMDB request failures', async () => {
+      mocks.getTmdbMovieDetails.mockRejectedValue(new Error('TMDB unavailable'));
 
       const result = await importCatalogueSample([438631]);
 
       expect(result).toEqual({
         requested: 1,
         imported: 0,
+        updated: 0,
         skipped: 0,
         failed: 1,
       });
 
-      expect(mocks.mapTmdbMovieToPrisma).not.toHaveBeenCalled();
-      expect(mocks.create).not.toHaveBeenCalled();
-    });
-
-    it('persists only mapped metadata', async () => {
-      await importCatalogueSample([438631]);
-
-      expect(mocks.create).toHaveBeenCalledWith({
-        data: validMovieData,
-      });
-
-      expect(mocks.create.mock.calls[0]?.[0]?.data).not.toHaveProperty('id');
-    });
-  });
-
-  describe('failure isolation', () => {
-    it('handles TMDB failures', async () => {
-      mocks.getTmdbMovieDetails.mockRejectedValue(new Error('TMDB unavailable'));
-
-      const result = await importCatalogueSample([438631]);
-
-      expect(result.failed).toBe(1);
-      expect(mocks.create).not.toHaveBeenCalled();
+      expectNoPersistence();
     });
 
     it('handles database lookup failures', async () => {
@@ -266,84 +523,123 @@ describe('importCatalogueSample', () => {
       const result = await importCatalogueSample([438631]);
 
       expect(result.failed).toBe(1);
-      expect(mocks.getTmdbMovieDetails).not.toHaveBeenCalled();
-      expect(mocks.create).not.toHaveBeenCalled();
+      expect(result.imported).toBe(0);
+      expect(result.updated).toBe(0);
+
+      expect(mocks.upsert).not.toHaveBeenCalled();
     });
 
-    it('handles database insertion failures', async () => {
-      mocks.create.mockRejectedValue(new Error('Insert failed'));
+    it('handles upsert failures without reporting success', async () => {
+      mocks.upsert.mockRejectedValue(new Error('Database upsert failed'));
 
       const result = await importCatalogueSample([438631]);
 
-      expect(result.failed).toBe(1);
+      expect(result).toEqual({
+        requested: 1,
+        imported: 0,
+        updated: 0,
+        skipped: 0,
+        failed: 1,
+      });
     });
 
-    it('continues after an individual failure', async () => {
+    it('continues processing after an individual failure', async () => {
       mocks.getTmdbMovieDetails.mockImplementation(async (id: number) => {
         if (id === 100) {
           throw new Error('TMDB unavailable');
         }
 
-        return {
-          ...validMovie,
-          id,
-        };
+        return createMovie({ id });
       });
 
-      mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) => ({
-        ...validMovieData,
-        tmdbId: movie.id,
-      }));
+      mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) =>
+        createMovieData({ tmdbId: movie.id }),
+      );
 
       const result = await importCatalogueSample([100, 200]);
 
       expect(result).toEqual({
         requested: 2,
         imported: 1,
+        updated: 0,
         skipped: 0,
         failed: 1,
       });
 
-      expect(mocks.create).toHaveBeenCalledOnce();
+      expect(mocks.upsert).toHaveBeenCalledOnce();
+
+      expect(mocks.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tmdbId: 200 },
+        }),
+      );
     });
 
-    it('reports mixed outcomes accurately', async () => {
-      mocks.findUnique.mockImplementation(async ({ where }) => {
-        return where.tmdbId === 100 ? { id: 'existing-local-id' } : null;
-      });
-
+    it('reports mixed import outcomes accurately', async () => {
       mocks.getTmdbMovieDetails.mockImplementation(async (id: number) => {
-        if (id === 400) {
+        if (id === 500) {
           throw new Error('TMDB unavailable');
         }
 
-        return {
-          ...validMovie,
-          id,
-        };
+        return createMovie({ id });
       });
 
       mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) => {
-        if (movie.id === 300) {
+        if (movie.id === 400) {
           return null;
         }
 
-        return {
-          ...validMovieData,
+        return createMovieData({
           tmdbId: movie.id,
-        };
+        });
       });
 
-      const result = await importCatalogueSample([100, 200, 300, 400]);
+      mocks.findUnique.mockImplementation(async ({ where }: { where: { tmdbId: number } }) => {
+        return where.tmdbId === 200 ? { id: 'existing-local-id' } : null;
+      });
+
+      const result = await importCatalogueSample([100, 200, 300, 400, 500]);
 
       expect(result).toEqual({
-        requested: 4,
-        imported: 1,
-        skipped: 2,
+        requested: 5,
+        imported: 2,
+        updated: 1,
+        skipped: 1,
         failed: 1,
       });
 
-      expect(mocks.create).toHaveBeenCalledOnce();
+      expect(mocks.upsert).toHaveBeenCalledTimes(3);
+    });
+
+    it('continues after a database upsert failure', async () => {
+      mocks.getTmdbMovieDetails.mockImplementation(async (id: number) => createMovie({ id }));
+
+      mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) =>
+        createMovieData({ tmdbId: movie.id }),
+      );
+
+      mocks.upsert.mockImplementation(async ({ where }: { where: { tmdbId: number } }) => {
+        if (where.tmdbId === 100) {
+          throw new Error('Database failure');
+        }
+
+        return {
+          id: 'local-movie-id',
+          ...createMovieData({ tmdbId: where.tmdbId }),
+        };
+      });
+
+      const result = await importCatalogueSample([100, 200]);
+
+      expect(result).toEqual({
+        requested: 2,
+        imported: 1,
+        updated: 0,
+        skipped: 0,
+        failed: 1,
+      });
+
+      expect(mocks.upsert).toHaveBeenCalledTimes(2);
     });
   });
 });

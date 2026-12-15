@@ -25,6 +25,7 @@ const validMovieDetails = {
   ],
   vote_average: 8.4,
   vote_count: 1500,
+  runtime: 155,
 };
 
 function mockJsonResponse(body: unknown, status = 200): Response {
@@ -254,6 +255,7 @@ describe('TMDB client', () => {
 
         voteAverage: 8.4,
         voteCount: 1500,
+        runtimeMinutes: 155,
       });
     });
 

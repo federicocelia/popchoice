@@ -8,14 +8,17 @@ const MAX_IMPORT_SIZE = 10;
 export type CatalogueImportResult = {
   requested: number;
   imported: number;
+  updated: number;
   skipped: number;
   failed: number;
 };
 
 /**
- * Import a bounded set of movies using explicit TMDB IDs.
+ * Import a bounded set of movies using stable TMDB identities.
  *
- * Existing records are preserved.
+ * New movies are created.
+ * Existing movies receive verified metadata updates.
+ * Local movie IDs and session references are preserved.
  * Invalid metadata is skipped.
  * Individual failures do not interrupt the batch.
  */
@@ -32,22 +35,14 @@ export async function importCatalogueSample(tmdbIds: number[]): Promise<Catalogu
   const result: CatalogueImportResult = {
     requested: tmdbIds.length,
     imported: 0,
+    updated: 0,
     skipped: 0,
     failed: 0,
   };
 
   for (const tmdbId of tmdbIds) {
     try {
-      const existingMovie = await prisma.movie.findUnique({
-        where: { tmdbId },
-        select: { id: true },
-      });
-
-      if (existingMovie) {
-        result.skipped++;
-        continue;
-      }
-
+      // Retrieve metadata for the requested TMDB identity.
       const tmdbMovie = await getTmdbMovieDetails(tmdbId);
 
       if (tmdbMovie.id !== tmdbId) {
@@ -55,6 +50,7 @@ export async function importCatalogueSample(tmdbIds: number[]): Promise<Catalogu
         continue;
       }
 
+      // Reject movies without essential metadata.
       const movieData = mapTmdbMovieToPrisma(tmdbMovie);
 
       if (!movieData) {
@@ -62,11 +58,39 @@ export async function importCatalogueSample(tmdbIds: number[]): Promise<Catalogu
         continue;
       }
 
-      await prisma.movie.create({
-        data: movieData,
+      // Read the existing identity for reporting purposes only.
+      const existingMovie = await prisma.movie.findUnique({
+        where: { tmdbId },
+        select: { id: true },
       });
 
-      result.imported++;
+      // Only update fields managed by the TMDB catalogue.
+      const updateData = {
+        title: movieData.title,
+        year: movieData.year,
+        description: movieData.description,
+        genres: movieData.genres,
+        rating: movieData.rating,
+
+        // Missing posters must not erase existing references.
+        ...(movieData.posterUrl ? { posterUrl: movieData.posterUrl } : {}),
+        // Missing Runtime must not erase existing references.
+        ...(movieData.runtime ? { runtime: movieData.runtime } : {}),
+      };
+
+      // The unique TMDB identity determines whether Prisma
+      // creates a new movie or updates the existing record.
+      await prisma.movie.upsert({
+        where: { tmdbId },
+        create: movieData,
+        update: updateData,
+      });
+
+      if (existingMovie) {
+        result.updated++;
+      } else {
+        result.imported++;
+      }
     } catch {
       result.failed++;
     }

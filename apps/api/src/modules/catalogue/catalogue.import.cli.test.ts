@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { CatalogueImportResult } from './catalogue.import.js';
+
 const mocks = vi.hoisted(() => ({
   importCatalogueSample: vi.fn(),
   disconnect: vi.fn(),
@@ -15,6 +17,23 @@ vi.mock('../../lib/prisma.js', () => ({
   },
 }));
 
+const SAMPLE_TMDB_IDS = [438631, 550, 27205, 157336, 603];
+
+function createImportResult(overrides: Partial<CatalogueImportResult> = {}): CatalogueImportResult {
+  return {
+    requested: 5,
+    imported: 5,
+    updated: 0,
+    skipped: 0,
+    failed: 0,
+    ...overrides,
+  };
+}
+
+async function executeCli(): Promise<void> {
+  await import('./catalogue.import.cli.js');
+}
+
 describe('catalogue import CLI', () => {
   const originalExitCode = process.exitCode;
 
@@ -29,86 +48,133 @@ describe('catalogue import CLI', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+
     process.exitCode = originalExitCode;
   });
 
-  it('imports the configured sample and disconnects Prisma', async () => {
-    const result = {
-      requested: 5,
-      imported: 5,
-      skipped: 0,
-      failed: 0,
-    };
+  describe('successful execution', () => {
+    it('imports the configured sample and disconnects Prisma', async () => {
+      const result = createImportResult();
 
-    mocks.importCatalogueSample.mockResolvedValue(result);
+      mocks.importCatalogueSample.mockResolvedValue(result);
 
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
-    await import('./catalogue.import.cli.js');
+      await executeCli();
 
-    await vi.waitFor(() => {
+      await vi.waitFor(() => {
+        expect(mocks.disconnect).toHaveBeenCalledOnce();
+      });
+
+      expect(mocks.importCatalogueSample).toHaveBeenCalledExactlyOnceWith(SAMPLE_TMDB_IDS);
+
+      expect(logSpy).toHaveBeenCalledWith('Catalogue import completed:', result);
+
+      expect(process.exitCode).toBe(0);
+    });
+
+    it('reports updated movies without treating them as new imports', async () => {
+      const result = createImportResult({
+        imported: 0,
+        updated: 5,
+      });
+
+      mocks.importCatalogueSample.mockResolvedValue(result);
+
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+      await executeCli();
+
+      await vi.waitFor(() => {
+        expect(mocks.disconnect).toHaveBeenCalledOnce();
+      });
+
+      expect(logSpy).toHaveBeenCalledWith('Catalogue import completed:', {
+        requested: 5,
+        imported: 0,
+        updated: 5,
+        skipped: 0,
+        failed: 0,
+      });
+
+      expect(process.exitCode).toBe(0);
+    });
+
+    it('reports mixed import outcomes accurately', async () => {
+      const result = createImportResult({
+        imported: 1,
+        updated: 2,
+        skipped: 1,
+        failed: 1,
+      });
+
+      mocks.importCatalogueSample.mockResolvedValue(result);
+
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+      await executeCli();
+
+      await vi.waitFor(() => {
+        expect(mocks.disconnect).toHaveBeenCalledOnce();
+      });
+
+      expect(logSpy).toHaveBeenCalledWith('Catalogue import completed:', result);
+
+      expect(process.exitCode).toBe(0);
+    });
+  });
+
+  describe('failure handling', () => {
+    it('disconnects Prisma when the import fails', async () => {
+      mocks.importCatalogueSample.mockRejectedValue(new Error('Import failed'));
+
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      await executeCli();
+
+      await vi.waitFor(() => {
+        expect(process.exitCode).toBe(1);
+      });
+
       expect(mocks.disconnect).toHaveBeenCalledOnce();
+
+      expect(errorSpy).toHaveBeenCalledWith('Catalogue import failed:', 'Import failed');
     });
 
-    expect(mocks.importCatalogueSample).toHaveBeenCalledWith([438631, 550, 27205, 157336, 603]);
+    it('handles non-Error failures safely', async () => {
+      mocks.importCatalogueSample.mockRejectedValue('Unexpected failure');
 
-    expect(logSpy).toHaveBeenCalledWith('Catalogue import completed:', result);
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(process.exitCode).toBe(0);
-  });
+      await executeCli();
 
-  it('disconnects Prisma when the import fails', async () => {
-    mocks.importCatalogueSample.mockRejectedValue(new Error('Import failed'));
+      await vi.waitFor(() => {
+        expect(process.exitCode).toBe(1);
+      });
 
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect(mocks.disconnect).toHaveBeenCalledOnce();
 
-    await import('./catalogue.import.cli.js');
-
-    await vi.waitFor(() => {
-      expect(process.exitCode).toBe(1);
+      expect(errorSpy).toHaveBeenCalledWith('Catalogue import failed:', 'Unknown error');
     });
 
-    expect(mocks.disconnect).toHaveBeenCalledOnce();
+    it('reports database disconnection failures', async () => {
+      mocks.importCatalogueSample.mockResolvedValue(createImportResult());
 
-    expect(errorSpy).toHaveBeenCalledWith('Catalogue import failed:', 'Import failed');
-  });
+      mocks.disconnect.mockRejectedValue(new Error('Disconnect failed'));
 
-  it('handles non-Error failures safely', async () => {
-    mocks.importCatalogueSample.mockRejectedValue('Unexpected failure');
+      vi.spyOn(console, 'log').mockImplementation(() => {});
 
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await import('./catalogue.import.cli.js');
+      await executeCli();
 
-    await vi.waitFor(() => {
-      expect(process.exitCode).toBe(1);
+      await vi.waitFor(() => {
+        expect(process.exitCode).toBe(1);
+      });
+
+      expect(mocks.disconnect).toHaveBeenCalledOnce();
+
+      expect(errorSpy).toHaveBeenCalledWith('Catalogue import failed:', 'Disconnect failed');
     });
-
-    expect(errorSpy).toHaveBeenCalledWith('Catalogue import failed:', 'Unknown error');
-
-    expect(mocks.disconnect).toHaveBeenCalledOnce();
-  });
-
-  it('reports database disconnection failures', async () => {
-    mocks.importCatalogueSample.mockResolvedValue({
-      requested: 5,
-      imported: 5,
-      skipped: 0,
-      failed: 0,
-    });
-
-    mocks.disconnect.mockRejectedValue(new Error('Disconnect failed'));
-
-    vi.spyOn(console, 'log').mockImplementation(() => {});
-
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    await import('./catalogue.import.cli.js');
-
-    await vi.waitFor(() => {
-      expect(process.exitCode).toBe(1);
-    });
-
-    expect(errorSpy).toHaveBeenCalledWith('Catalogue import failed:', 'Disconnect failed');
   });
 });

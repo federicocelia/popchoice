@@ -161,7 +161,7 @@ export async function getTmdbMovieDetails(movieId: number): Promise<TmdbMovieDet
     releaseDate: movie.release_date,
     posterPath: movie.poster_path,
     genres: movie.genres.map((genre) => genre.name),
-
+    runtimeMinutes: movie.runtime,
     voteAverage: movie.vote_average,
     voteCount: movie.vote_count,
   };

@@ -26,7 +26,7 @@ export type TmdbMovieDetails = {
   releaseDate: string;
   posterPath: string | null;
   genres: string[];
-
+  runtimeMinutes: number | null;
   voteAverage: number;
   voteCount: number;
 };
