@@ -10,7 +10,7 @@ const config: EmbeddingConfig = {
   dimensions: 1536,
 };
 
-const validVector = Array.from({ length: 1536 }, (_, i) => (i === 0 ? 1 : 0));
+const validVector: number[] = Array.from({ length: 1536 }, (_, i) => (i === 0 ? 1 : 0));
 
 function mockResponse(embedding: unknown = validVector, status = 200): Response {
   return {
