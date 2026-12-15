@@ -28,6 +28,8 @@ model Movie {
   createdAt DateTime @default(now())
 
   recommendations SessionRecommendation[]
+
+  embeddings MovieEmbedding[]
 }
 
 model RecommendationSession {
@@ -68,4 +70,18 @@ model SessionRecommendation {
 
   @@unique([sessionId, order])
   @@unique([sessionId, movieId])
+}
+
+model MovieEmbedding {
+  id          String   @id @default(cuid())
+  movieId     String
+  modelId     String
+  contentHash String
+  embedding   Unsupported("vector")
+  createdAt   DateTime @default(now())
+
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([movieId, modelId, contentHash])
+  @@index([movieId])
 }
