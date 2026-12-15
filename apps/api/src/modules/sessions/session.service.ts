@@ -2,6 +2,9 @@ import { answerSchema, type Answer, type SessionResponseDto } from '@popchoice/c
 
 import { prisma } from '../../lib/prisma.js';
 
+import { generateQueryEmbedding } from '../recommendations/embeddings/query-embedding.js';
+import { findSemanticMovies } from '../recommendations/providers/semantic.provider.js';
+
 const RECOMMENDATION_QUEUE_LIMIT = 10;
 
 type AdvanceSessionResult =
@@ -22,14 +25,14 @@ type AdvanceSessionResult =
 export async function createSession(answers: Answer): Promise<SessionResponseDto> {
   const validatedAnswers = answerSchema.parse(answers);
 
-  const session = await prisma.$transaction(async (tx) => {
-    const movies = await tx.movie.findMany({
-      take: RECOMMENDATION_QUEUE_LIMIT,
-      orderBy: {
-        id: 'asc',
-      },
-    });
+  // Generate one query embedding before opening the transaction.
+  const queryEmbedding = await generateQueryEmbedding(validatedAnswers);
 
+  // Retrieve semantically ranked movies from the local catalogue.
+  const semanticMovies = await findSemanticMovies(queryEmbedding, RECOMMENDATION_QUEUE_LIMIT);
+
+  // Persist the questionnaire and ordered recommendation queue.
+  const session = await prisma.$transaction(async (tx) => {
     return tx.recommendationSession.create({
       data: {
         answers: {
@@ -41,10 +44,10 @@ export async function createSession(answers: Answer): Promise<SessionResponseDto
         },
 
         recommendations: {
-          create: movies.map((movie, index) => ({
-            movieId: movie.id,
+          create: semanticMovies.map((match, index) => ({
+            movieId: match.movieId,
             order: index,
-            score: 1.0,
+            score: match.score,
           })),
         },
       },
@@ -140,6 +143,7 @@ export async function advanceSession(sessionId: string): Promise<AdvanceSessionR
       where: {
         id: sessionId,
       },
+
       include: {
         recommendations: {
           include: {
@@ -193,6 +197,7 @@ export async function advanceSession(sessionId: string): Promise<AdvanceSessionR
       data: {
         sessionId: session.id,
         status: 'advanced',
+
         recommendation: {
           id: nextRecommendation.movie.id,
           movie: {
@@ -203,6 +208,7 @@ export async function advanceSession(sessionId: string): Promise<AdvanceSessionR
           },
           reason: null,
         },
+
         hasNext,
       },
     };

@@ -9,6 +9,8 @@ const db = vi.hoisted(() => ({
   sessionCreate: vi.fn(),
   sessionFindUnique: vi.fn(),
   sessionUpdateMany: vi.fn(),
+  generateQueryEmbedding: vi.fn(),
+  findSemanticMovies: vi.fn(),
 }));
 
 vi.mock('../../lib/prisma.js', () => ({
@@ -18,6 +20,13 @@ vi.mock('../../lib/prisma.js', () => ({
       findUnique: db.sessionFindUnique,
     },
   },
+}));
+vi.mock('../recommendations/embeddings/query-embedding.js', () => ({
+  generateQueryEmbedding: db.generateQueryEmbedding,
+}));
+
+vi.mock('../recommendations/providers/semantic.provider.js', () => ({
+  findSemanticMovies: db.findSemanticMovies,
 }));
 
 import { createSession, getSessionById, advanceSession } from './session.service.js';
@@ -100,7 +109,13 @@ describe('Session service', () => {
   function setupCreation(count = 10) {
     const movies = Array.from({ length: count }, (_, index) => makeMovie(index));
 
-    db.movieFindMany.mockResolvedValue(movies);
+    db.findSemanticMovies.mockResolvedValue(
+      movies.map((movie, index) => ({
+        movieId: movie.id,
+        score: 1 - index * 0.05,
+      })),
+    );
+
     db.sessionCreate.mockResolvedValue(makeSession(count));
 
     return movies;
@@ -126,6 +141,17 @@ describe('Session service', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+
+    db.generateQueryEmbedding.mockResolvedValue({
+      vector: Array.from({ length: 1536 }, () => 0.1),
+      modelId: 'openai:text-embedding-3-small:1536',
+      releasePreference: 'Any decade',
+    });
+
+    db.findSemanticMovies.mockResolvedValue([
+      { movieId: 'movie-001', score: 0.95 },
+      { movieId: 'movie-002', score: 0.88 },
+    ]);
 
     db.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
       return callback({
@@ -228,32 +254,65 @@ describe('Session service', () => {
 
         expect(getCreationData().answers.create).toEqual(parsed);
       });
-    });
 
-    describe('Database transaction', () => {
-      it('creates a session inside one transaction', async () => {
+      it('does not create a session when query embedding fails', async () => {
+        const error = new Error('Embedding provider unavailable');
+
+        db.generateQueryEmbedding.mockRejectedValue(error);
+
+        await expect(createSession(validAnswers)).rejects.toBe(error);
+
+        expect(db.findSemanticMovies).not.toHaveBeenCalled();
+        expect(db.transaction).not.toHaveBeenCalled();
+      });
+
+      it('generates exactly one query embedding before persistence', async () => {
         setupCreation(3);
 
         await createSession(validAnswers);
 
-        expect(db.transaction).toHaveBeenCalledTimes(1);
-        expect(db.movieFindMany).toHaveBeenCalledTimes(1);
-        expect(db.sessionCreate).toHaveBeenCalledTimes(1);
+        expect(db.generateQueryEmbedding).toHaveBeenCalledOnce();
+        expect(db.findSemanticMovies).toHaveBeenCalledOnce();
+        expect(db.transaction).toHaveBeenCalledOnce();
+      });
+    });
+
+    describe('Database transaction', () => {
+      it('creates a session inside one transaction after semantic retrieval', async () => {
+        setupCreation(3);
+
+        await createSession(validAnswers);
+
+        expect(db.generateQueryEmbedding).toHaveBeenCalledExactlyOnceWith(validAnswers);
+
+        expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            modelId: 'openai:text-embedding-3-small:1536',
+          }),
+          QUEUE_LIMIT,
+        );
+
+        expect(db.movieFindMany).not.toHaveBeenCalled();
+
+        expect(db.transaction).toHaveBeenCalledOnce();
+        expect(db.sessionCreate).toHaveBeenCalledOnce();
       });
 
-      it('requests at most 10 movies ordered by ascending ID', async () => {
+      it('retrieves at most 10 semantically ranked movies', async () => {
         setupCreation();
 
         await createSession(validAnswers);
 
-        expect(db.movieFindMany).toHaveBeenCalledTimes(1);
+        expect(db.generateQueryEmbedding).toHaveBeenCalledExactlyOnceWith(validAnswers);
 
-        expect(db.movieFindMany).toHaveBeenCalledWith({
-          take: QUEUE_LIMIT,
-          orderBy: {
-            id: 'asc',
-          },
-        });
+        expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            modelId: 'openai:text-embedding-3-small:1536',
+          }),
+          QUEUE_LIMIT,
+        );
+
+        expect(db.movieFindMany).not.toHaveBeenCalled();
       });
 
       it('persists all validated questionnaire answers', async () => {
@@ -300,7 +359,7 @@ describe('Session service', () => {
           movies.map((selectedMovie, index) => ({
             movieId: selectedMovie.id,
             order: index,
-            score: 1,
+            score: 1 - index * 0.05,
           })),
         );
       });
@@ -341,14 +400,20 @@ describe('Session service', () => {
         expect(new Set(ids).size).toBe(ids.length);
       });
 
-      it('persists every recommendation with score 1', async () => {
+      it('persists semantic similarity scores in recommendation order', async () => {
         setupCreation(5);
 
         await createSession(validAnswers);
 
         const recommendations = getCreationData().recommendations.create;
 
-        expect(recommendations.every((item: { score: number }) => item.score === 1)).toBe(true);
+        expect(recommendations).toEqual(
+          Array.from({ length: 5 }, (_, index) => ({
+            movieId: makeMovie(index).id,
+            order: index,
+            score: 1 - index * 0.05,
+          })),
+        );
       });
 
       it('supports catalogues smaller than the queue limit', async () => {
@@ -445,13 +510,14 @@ describe('Session service', () => {
     });
 
     describe('Database failures', () => {
-      it('propagates movie retrieval failures', async () => {
-        const error = new Error('Movie retrieval failed');
+      it('propagates semantic retrieval failures before opening a transaction', async () => {
+        const error = new Error('Semantic retrieval failed');
 
-        db.movieFindMany.mockRejectedValue(error);
+        db.findSemanticMovies.mockRejectedValue(error);
 
         await expect(createSession(validAnswers)).rejects.toBe(error);
 
+        expect(db.transaction).not.toHaveBeenCalled();
         expect(db.sessionCreate).not.toHaveBeenCalled();
       });
 
@@ -512,6 +578,13 @@ describe('Session service', () => {
         const result = await getSessionById(SESSION_ID);
 
         expect(result).toBeNull();
+      });
+      it('does not generate embeddings during session recovery', async () => {
+        setupRecovery();
+
+        await getSessionById(SESSION_ID);
+
+        expect(db.generateQueryEmbedding).not.toHaveBeenCalled();
       });
     });
 
@@ -760,6 +833,13 @@ describe('Session service', () => {
         expect(result.data.recommendation?.movie).not.toHaveProperty('runtime');
 
         expect(result.data.recommendation?.movie).not.toHaveProperty('createdAt');
+      });
+      it('does not generate embeddings during queue advancement', async () => {
+        setupAdvancement();
+
+        await advanceSession(SESSION_ID);
+
+        expect(db.generateQueryEmbedding).not.toHaveBeenCalled();
       });
     });
 
