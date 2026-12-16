@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   upsert: vi.fn(),
   createManyGenres: vi.fn(),
+  profileUpsert: vi.fn(),
   transaction: vi.fn(),
   getTmdbMovieDetails: vi.fn(),
   mapTmdbMovieToPrisma: vi.fn(),
@@ -70,7 +71,10 @@ function createMovieData(overrides: Partial<typeof validMovieData> = {}) {
 
 function expectNoPersistence(): void {
   expect(mocks.findUnique).not.toHaveBeenCalled();
+  expect(mocks.transaction).not.toHaveBeenCalled();
   expect(mocks.upsert).not.toHaveBeenCalled();
+  expect(mocks.createManyGenres).not.toHaveBeenCalled();
+  expect(mocks.profileUpsert).not.toHaveBeenCalled();
 }
 
 beforeEach(() => {
@@ -88,6 +92,9 @@ beforeEach(() => {
   mocks.createManyGenres.mockResolvedValue({
     count: 2,
   });
+  mocks.profileUpsert.mockResolvedValue({
+    movieId: 'local-movie-id',
+  });
 
   mocks.transaction.mockImplementation(
     async (
@@ -98,6 +105,9 @@ beforeEach(() => {
         catalogueGenre: {
           createMany: typeof mocks.createManyGenres;
         };
+        movieSearchProfile: {
+          upsert: typeof mocks.profileUpsert;
+        };
       }) => Promise<unknown>,
     ) =>
       callback({
@@ -106,6 +116,9 @@ beforeEach(() => {
         },
         catalogueGenre: {
           createMany: mocks.createManyGenres,
+        },
+        movieSearchProfile: {
+          upsert: mocks.profileUpsert,
         },
       }),
   );
@@ -173,6 +186,7 @@ describe('importCatalogueSample', () => {
       expect(result.imported).toBe(0);
 
       expect(mocks.createManyGenres).not.toHaveBeenCalled();
+      expect(mocks.profileUpsert).not.toHaveBeenCalled();
     });
 
     it('does not report success when genre registration fails', async () => {
@@ -190,6 +204,7 @@ describe('importCatalogueSample', () => {
 
       expect(mocks.transaction).toHaveBeenCalledOnce();
       expect(mocks.upsert).toHaveBeenCalledOnce();
+      expect(mocks.profileUpsert).not.toHaveBeenCalled();
     });
 
     it('does not register genres for rejected movie metadata', async () => {
@@ -201,6 +216,7 @@ describe('importCatalogueSample', () => {
 
       expect(mocks.transaction).not.toHaveBeenCalled();
       expect(mocks.createManyGenres).not.toHaveBeenCalled();
+      expect(mocks.profileUpsert).not.toHaveBeenCalled();
     });
 
     it('allows movies without genre metadata', async () => {
@@ -312,6 +328,278 @@ describe('importCatalogueSample', () => {
 
       expect(mocks.transaction).toHaveBeenCalledTimes(2);
       expect(mocks.createManyGenres).toHaveBeenCalledTimes(2);
+    });
+  });
+  describe('atomic search profile synchronization', () => {
+    it('creates a search profile for a newly imported movie', async () => {
+      const result = await importCatalogueSample([438631]);
+
+      expect(result).toEqual({
+        requested: 1,
+        imported: 1,
+        updated: 0,
+        skipped: 0,
+        failed: 0,
+      });
+
+      expect(mocks.transaction).toHaveBeenCalledOnce();
+      expect(mocks.upsert).toHaveBeenCalledOnce();
+
+      expect(mocks.profileUpsert).toHaveBeenCalledExactlyOnceWith({
+        where: {
+          movieId: 'local-movie-id',
+        },
+        create: {
+          movieId: 'local-movie-id',
+          genres: ['adventure', 'science fiction'],
+          themes: ['space', 'survival'],
+          moods: [],
+          qualityScore: 0.8400000000000001,
+        },
+        update: {
+          genres: ['adventure', 'science fiction'],
+          themes: ['space', 'survival'],
+          moods: [],
+          qualityScore: 0.8400000000000001,
+        },
+      });
+    });
+
+    it('persists movie, genres, and profile in the correct order', async () => {
+      const operations: string[] = [];
+
+      mocks.upsert.mockImplementation(async () => {
+        operations.push('movie');
+
+        return {
+          id: 'local-movie-id',
+        };
+      });
+
+      mocks.createManyGenres.mockImplementation(async () => {
+        operations.push('genres');
+
+        return {
+          count: 2,
+        };
+      });
+
+      mocks.profileUpsert.mockImplementation(async () => {
+        operations.push('profile');
+
+        return {
+          movieId: 'local-movie-id',
+        };
+      });
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.imported).toBe(1);
+
+      expect(operations).toEqual(['movie', 'genres', 'profile']);
+
+      expect(mocks.transaction).toHaveBeenCalledOnce();
+    });
+
+    it('uses the persisted movie ID when updating an existing profile', async () => {
+      mocks.findUnique.mockResolvedValue({
+        id: 'existing-local-id',
+      });
+
+      mocks.upsert.mockResolvedValue({
+        id: 'existing-local-id',
+        ...validMovieData,
+      });
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.updated).toBe(1);
+      expect(result.imported).toBe(0);
+
+      expect(mocks.profileUpsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            movieId: 'existing-local-id',
+          },
+          create: expect.objectContaining({
+            movieId: 'existing-local-id',
+          }),
+        }),
+      );
+    });
+
+    it('updates search metadata when movie metadata changes', async () => {
+      mocks.findUnique.mockResolvedValue({
+        id: 'existing-local-id',
+      });
+
+      mocks.upsert.mockResolvedValue({
+        id: 'existing-local-id',
+      });
+
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(
+        createMovieData({
+          title: 'Dune: Updated',
+          description: 'A detective investigates a mysterious disappearance.',
+          genres: ['Mystery', 'Drama'],
+          rating: 7.5,
+        }),
+      );
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.updated).toBe(1);
+
+      expect(mocks.profileUpsert).toHaveBeenCalledWith({
+        where: {
+          movieId: 'existing-local-id',
+        },
+        create: {
+          movieId: 'existing-local-id',
+          genres: ['drama', 'mystery'],
+          themes: ['mystery'],
+          moods: [],
+          qualityScore: 0.75,
+        },
+        update: {
+          genres: ['drama', 'mystery'],
+          themes: ['mystery'],
+          moods: [],
+          qualityScore: 0.75,
+        },
+      });
+    });
+
+    it('does not create a profile when movie persistence fails', async () => {
+      mocks.upsert.mockRejectedValue(new Error('Movie persistence failed'));
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.failed).toBe(1);
+      expect(result.imported).toBe(0);
+
+      expect(mocks.profileUpsert).not.toHaveBeenCalled();
+    });
+
+    it('does not create a profile when genre registration fails', async () => {
+      mocks.createManyGenres.mockRejectedValue(new Error('Genre registration failed'));
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.failed).toBe(1);
+
+      expect(mocks.upsert).toHaveBeenCalledOnce();
+      expect(mocks.profileUpsert).not.toHaveBeenCalled();
+    });
+
+    it('does not report success when profile persistence fails', async () => {
+      mocks.profileUpsert.mockRejectedValue(new Error('Profile persistence failed'));
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result).toEqual({
+        requested: 1,
+        imported: 0,
+        updated: 0,
+        skipped: 0,
+        failed: 1,
+      });
+
+      expect(mocks.transaction).toHaveBeenCalledOnce();
+      expect(mocks.profileUpsert).toHaveBeenCalledOnce();
+    });
+
+    it('continues importing after one profile persistence failure', async () => {
+      mocks.getTmdbMovieDetails.mockImplementation(async (id: number) => createMovie({ id }));
+
+      mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) =>
+        createMovieData({
+          tmdbId: movie.id,
+        }),
+      );
+
+      mocks.profileUpsert
+        .mockRejectedValueOnce(new Error('Profile persistence failed'))
+        .mockResolvedValueOnce({
+          movieId: 'local-movie-id',
+        });
+
+      const result = await importCatalogueSample([100, 200]);
+
+      expect(result).toEqual({
+        requested: 2,
+        imported: 1,
+        updated: 0,
+        skipped: 0,
+        failed: 1,
+      });
+
+      expect(mocks.transaction).toHaveBeenCalledTimes(2);
+      expect(mocks.profileUpsert).toHaveBeenCalledTimes(2);
+    });
+
+    it('creates a profile even when the movie has no genres', async () => {
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(
+        createMovieData({
+          genres: [],
+        }),
+      );
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.imported).toBe(1);
+
+      expect(mocks.createManyGenres).not.toHaveBeenCalled();
+
+      expect(mocks.profileUpsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({
+            genres: [],
+          }),
+        }),
+      );
+    });
+
+    it('uses the same profile identity on repeated imports', async () => {
+      mocks.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({
+        id: 'local-movie-id',
+      });
+
+      await importCatalogueSample([438631]);
+      await importCatalogueSample([438631]);
+
+      expect(mocks.profileUpsert).toHaveBeenCalledTimes(2);
+
+      for (const [arguments_] of mocks.profileUpsert.mock.calls) {
+        expect(arguments_.where).toEqual({
+          movieId: 'local-movie-id',
+        });
+      }
+    });
+
+    it('produces identical profiles for identical metadata', async () => {
+      await importCatalogueSample([438631]);
+      await importCatalogueSample([438631]);
+
+      const first = mocks.profileUpsert.mock.calls[0]?.[0];
+      const second = mocks.profileUpsert.mock.calls[1]?.[0];
+
+      expect(first.create).toEqual(second.create);
+      expect(first.update).toEqual(second.update);
+    });
+
+    it('does not mutate the mapped movie metadata', async () => {
+      const movieData = createMovieData({
+        genres: ['Science Fiction', 'Adventure'],
+      });
+
+      const original = structuredClone(movieData);
+
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(movieData);
+
+      await importCatalogueSample([438631]);
+
+      expect(movieData).toEqual(original);
     });
   });
   describe('input validation', () => {

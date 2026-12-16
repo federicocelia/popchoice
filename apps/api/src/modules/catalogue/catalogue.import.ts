@@ -2,6 +2,7 @@ import { prisma } from '../../lib/prisma.js';
 
 import { getTmdbMovieDetails } from './tmdb.client.js';
 import { mapTmdbMovieToPrisma } from './catalogue.mapper.js';
+import { buildBaselineSearchProfile } from '../recommendations/baseline/baseline.profile.js';
 
 const MAX_IMPORT_SIZE = 10;
 
@@ -78,23 +79,35 @@ export async function importCatalogueSample(tmdbIds: number[]): Promise<Catalogu
         ...(movieData.runtime ? { runtime: movieData.runtime } : {}),
       };
 
+      const sourceGenres = Array.isArray(movieData.genres)
+        ? movieData.genres
+        : (movieData.genres?.set ?? []);
+
+      const searchProfile = buildBaselineSearchProfile({
+        title: movieData.title,
+        description: movieData.description,
+        genres: sourceGenres,
+        rating: movieData.rating ?? null,
+      });
+
       // The unique TMDB identity determines whether Prisma
       // creates a new movie or updates the existing record.
-      // Persist movie metadata and its genre vocabulary atomically.
+      // Persist movie metadata, catalogue genres, and search profile atomically.
       await prisma.$transaction(async (tx) => {
-        // Preserve the stable TMDB identity and local movie ID.
-        await tx.movie.upsert({
-          where: { tmdbId },
+        // 1. Create or update the movie using its stable TMDB identity.
+        const persistedMovie = await tx.movie.upsert({
+          where: {
+            tmdbId,
+          },
           create: movieData,
           update: updateData,
         });
 
-        // Resolve the Prisma scalar-list input into an actual array.
+        // 2. Normalize the movie's genres for catalogue registration.
         const sourceGenres = Array.isArray(movieData.genres)
           ? movieData.genres
           : (movieData.genres?.set ?? []);
 
-        // Normalize and deduplicate genre names case-insensitively.
         const uniqueGenres = new Map<string, string>();
 
         for (const value of sourceGenres) {
@@ -113,13 +126,35 @@ export async function importCatalogueSample(tmdbIds: number[]): Promise<Catalogu
 
         const genres = [...uniqueGenres.values()];
 
-        // Register only unique, non-empty genre names.
+        // 3. Register unique genres in the maintained catalogue vocabulary.
         if (genres.length > 0) {
           await tx.catalogueGenre.createMany({
-            data: genres.map((name) => ({ name })),
+            data: genres.map((name) => ({
+              name,
+            })),
             skipDuplicates: true,
           });
         }
+
+        // 4. Create or update the movie's deterministic search profile.
+        await tx.movieSearchProfile.upsert({
+          where: {
+            movieId: persistedMovie.id,
+          },
+          create: {
+            movieId: persistedMovie.id,
+            genres: searchProfile.genres,
+            themes: searchProfile.themes,
+            moods: searchProfile.moods,
+            qualityScore: searchProfile.qualityScore,
+          },
+          update: {
+            genres: searchProfile.genres,
+            themes: searchProfile.themes,
+            moods: searchProfile.moods,
+            qualityScore: searchProfile.qualityScore,
+          },
+        });
       });
 
       if (existingMovie) {

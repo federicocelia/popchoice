@@ -30,6 +30,8 @@ model Movie {
   recommendations SessionRecommendation[]
 
   embeddings MovieEmbedding[]
+
+  searchProfile MovieSearchProfile?
 }
 
 model RecommendationSession {
@@ -89,4 +91,21 @@ model MovieEmbedding {
 model CatalogueGenre {
   id   String @id @default(cuid())
   name String @unique
+}
+
+model MovieSearchProfile {
+  movieId String @id
+
+  genres String[] @default([])
+  themes String[] @default([])
+  moods  String[] @default([])
+
+  qualityScore Float @default(0)
+
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@index([genres(ops: ArrayOps)], type: Gin, map: "MovieSearchProfile_genres_gin")
+  @@index([themes(ops: ArrayOps)], type: Gin, map: "MovieSearchProfile_themes_gin")
+  @@index([moods(ops: ArrayOps)], type: Gin, map: "MovieSearchProfile_moods_gin")
+  @@index([qualityScore(sort: Desc), movieId(sort: Asc)], map: "MovieSearchProfile_quality_idx")
 }
