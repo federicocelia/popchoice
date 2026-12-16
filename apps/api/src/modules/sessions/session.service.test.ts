@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   sessionUpdateMany: vi.fn(),
   generateQueryEmbedding: vi.fn(),
   findSemanticMovies: vi.fn(),
+  enrichHybridCandidates: vi.fn(),
 }));
 
 vi.mock('../../lib/prisma.js', () => ({
@@ -31,12 +32,16 @@ vi.mock('../recommendations/embeddings/query-embedding.js', () => ({
 vi.mock('../recommendations/providers/semantic.provider.js', () => ({
   findSemanticMovies: db.findSemanticMovies,
 }));
+vi.mock('../recommendations/hybrid/hybrid.enrichment.js', () => ({
+  enrichHybridCandidates: db.enrichHybridCandidates,
+}));
 
 import { createSession, getSessionById, advanceSession } from './session.service.js';
 
 describe('Session service', () => {
   const SESSION_ID = 'session-123';
-  const QUEUE_LIMIT = 10;
+
+  const SEMANTIC_RETRIEVAL_LIMIT = 50;
 
   const validAnswers: Answer = {
     favoriteMovieAndWhy: 'Interstellar because I love science fiction',
@@ -118,6 +123,17 @@ describe('Session service', () => {
         score: 1 - index * 0.05,
       })),
     );
+    db.enrichHybridCandidates.mockImplementation(
+      async (matches: { movieId: string; score: number }[]) =>
+        matches.map((match) => ({
+          movieId: match.movieId,
+          year: 2020,
+          genres: ['Drama'],
+          semanticSimilarity: match.score,
+          structuredAlignment: null,
+          metadataScore: null,
+        })),
+    );
 
     db.sessionCreate.mockResolvedValue(makeSession(count));
 
@@ -166,6 +182,17 @@ describe('Session service', () => {
       { movieId: 'movie-001', score: 0.95 },
       { movieId: 'movie-002', score: 0.88 },
     ]);
+    db.enrichHybridCandidates.mockImplementation(
+      async (matches: { movieId: string; score: number }[]) =>
+        matches.map((match) => ({
+          movieId: match.movieId,
+          year: 2020,
+          genres: ['Drama'],
+          semanticSimilarity: match.score,
+          structuredAlignment: null,
+          metadataScore: null,
+        })),
+    );
 
     db.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
       return callback({
@@ -204,7 +231,7 @@ describe('Session service', () => {
 
         expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
           expect.any(Object),
-          QUEUE_LIMIT,
+          SEMANTIC_RETRIEVAL_LIMIT,
           {
             release: {
               operator: 'after',
@@ -226,7 +253,7 @@ describe('Session service', () => {
 
         expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
           expect.any(Object),
-          QUEUE_LIMIT,
+          SEMANTIC_RETRIEVAL_LIMIT,
           {
             release: null,
             excludedGenres: ['Horror'],
@@ -245,7 +272,7 @@ describe('Session service', () => {
 
         expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
           expect.any(Object),
-          QUEUE_LIMIT,
+          SEMANTIC_RETRIEVAL_LIMIT,
           {
             release: {
               operator: 'after',
@@ -268,7 +295,7 @@ describe('Session service', () => {
 
         expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
           expect.any(Object),
-          QUEUE_LIMIT,
+          SEMANTIC_RETRIEVAL_LIMIT,
           {
             release: null,
             excludedGenres: [],
@@ -287,7 +314,7 @@ describe('Session service', () => {
 
         expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
           expect.any(Object),
-          QUEUE_LIMIT,
+          SEMANTIC_RETRIEVAL_LIMIT,
           {
             release: null,
             excludedGenres: ['Horror'],
@@ -444,7 +471,7 @@ describe('Session service', () => {
           expect.objectContaining({
             modelId: 'openai:text-embedding-3-small:1536',
           }),
-          QUEUE_LIMIT,
+          SEMANTIC_RETRIEVAL_LIMIT,
           {
             release: null,
             excludedGenres: [],
@@ -455,7 +482,7 @@ describe('Session service', () => {
         expect(db.sessionCreate).toHaveBeenCalledOnce();
       });
 
-      it('retrieves at most 10 semantically ranked movies', async () => {
+      it('requests 50 semantic candidates before hybrid ranking', async () => {
         setupCreation();
 
         await createSession(validAnswers);
@@ -466,7 +493,7 @@ describe('Session service', () => {
           expect.objectContaining({
             modelId: 'openai:text-embedding-3-small:1536',
           }),
-          QUEUE_LIMIT,
+          SEMANTIC_RETRIEVAL_LIMIT,
           {
             release: null,
             excludedGenres: [],
@@ -504,6 +531,146 @@ describe('Session service', () => {
       });
     });
 
+    describe('Hybrid ranking integration', () => {
+      it('enriches semantic candidates exactly once', async () => {
+        setupCreation(3);
+
+        await createSession(validAnswers);
+
+        expect(db.enrichHybridCandidates).toHaveBeenCalledExactlyOnceWith(
+          expect.arrayContaining([
+            expect.objectContaining({
+              movieId: 'movie-001',
+            }),
+          ]),
+        );
+      });
+
+      it('persists hybrid ranking rather than raw semantic order', async () => {
+        db.findSemanticMovies.mockResolvedValue([
+          { movieId: 'movie-a', score: 0.9 },
+          { movieId: 'movie-b', score: 0.8 },
+        ]);
+
+        db.enrichHybridCandidates.mockResolvedValue([
+          {
+            movieId: 'movie-a',
+            year: 2020,
+            genres: ['Drama'],
+            semanticSimilarity: 0.9,
+            structuredAlignment: 0,
+            metadataScore: 0.5,
+          },
+          {
+            movieId: 'movie-b',
+            year: 2020,
+            genres: ['Drama'],
+            semanticSimilarity: 0.8,
+            structuredAlignment: 1,
+            metadataScore: 0.5,
+          },
+        ]);
+
+        db.sessionCreate.mockResolvedValue(makeSession(2));
+
+        await createSession(validAnswers);
+
+        const recommendations = getCreationData().recommendations.create;
+
+        expect(recommendations.map((item: { movieId: string }) => item.movieId)).toEqual([
+          'movie-b',
+          'movie-a',
+        ]);
+
+        expect(recommendations[0].score).toBeGreaterThan(recommendations[1].score);
+      });
+
+      it('persists duplicate semantic IDs only once', async () => {
+        db.findSemanticMovies.mockResolvedValue([
+          { movieId: 'movie-a', score: 0.7 },
+          { movieId: 'movie-a', score: 0.9 },
+        ]);
+
+        db.sessionCreate.mockResolvedValue(makeSession(1));
+
+        await createSession(validAnswers);
+
+        const recommendations = getCreationData().recommendations.create;
+
+        expect(recommendations).toHaveLength(1);
+        expect(recommendations[0].movieId).toBe('movie-a');
+        expect(recommendations[0].score).toBeCloseTo(0.95);
+      });
+
+      it('does not persist candidates violating hard constraints', async () => {
+        db.findSemanticMovies.mockResolvedValue([
+          { movieId: 'eligible', score: 0.7 },
+          { movieId: 'excluded', score: 1 },
+        ]);
+
+        db.enrichHybridCandidates.mockResolvedValue([
+          {
+            movieId: 'eligible',
+            year: 2020,
+            genres: ['Drama'],
+            semanticSimilarity: 0.7,
+            structuredAlignment: null,
+            metadataScore: null,
+          },
+          {
+            movieId: 'excluded',
+            year: 2020,
+            genres: ['Horror'],
+            semanticSimilarity: 1,
+            structuredAlignment: null,
+            metadataScore: null,
+          },
+        ]);
+
+        db.sessionCreate.mockResolvedValue(makeSession(1));
+
+        await createSession({
+          ...validAnswers,
+          moodPreference: 'No Horror movies.',
+        });
+
+        expect(getCreationData().recommendations.create).toEqual([
+          {
+            movieId: 'eligible',
+            order: 0,
+            score: expect.closeTo(0.85),
+          },
+        ]);
+      });
+
+      it('does not persist a session when enrichment fails', async () => {
+        const error = new Error('Candidate enrichment failed');
+
+        db.enrichHybridCandidates.mockRejectedValue(error);
+
+        await expect(createSession(validAnswers)).rejects.toBe(error);
+
+        expect(db.transaction).not.toHaveBeenCalled();
+        expect(db.sessionCreate).not.toHaveBeenCalled();
+      });
+
+      it('does not enrich or rerank during recovery', async () => {
+        setupRecovery(3);
+
+        await getSessionById(SESSION_ID);
+
+        expect(db.enrichHybridCandidates).not.toHaveBeenCalled();
+      });
+
+      it('does not enrich or rerank during advancement', async () => {
+        setupAdvancement(3);
+
+        await advanceSession(SESSION_ID);
+
+        expect(db.enrichHybridCandidates).not.toHaveBeenCalled();
+      });
+    });
+
     describe('Queue persistence', () => {
       it('persists exactly 10 recommendations', async () => {
         const movies = setupCreation(10);
@@ -514,13 +681,25 @@ describe('Session service', () => {
 
         expect(recommendations).toHaveLength(10);
 
-        expect(recommendations).toEqual(
+        // Verify movie identities and queue positions exactly.
+        expect(
+          recommendations.map((item: { movieId: string; order: number }) => ({
+            movieId: item.movieId,
+            order: item.order,
+          })),
+        ).toEqual(
           movies.map((selectedMovie, index) => ({
             movieId: selectedMovie.id,
             order: index,
-            score: 1 - index * 0.05,
           })),
         );
+
+        // Verify every normalized hybrid score independently.
+        for (let index = 0; index < movies.length; index++) {
+          const expectedScore = (2 - index * 0.05) / 2;
+
+          expect(recommendations[index].score).toBeCloseTo(expectedScore, 12);
+        }
       });
 
       it('assigns sequential positions starting at zero', async () => {
@@ -559,20 +738,33 @@ describe('Session service', () => {
         expect(new Set(ids).size).toBe(ids.length);
       });
 
-      it('persists semantic similarity scores in recommendation order', async () => {
+      it('persists normalized hybrid scores in recommendation order', async () => {
         setupCreation(5);
 
         await createSession(validAnswers);
 
         const recommendations = getCreationData().recommendations.create;
 
-        expect(recommendations).toEqual(
-          Array.from({ length: 5 }, (_, index) => ({
-            movieId: makeMovie(index).id,
-            order: index,
-            score: 1 - index * 0.05,
-          })),
-        );
+        expect(recommendations).toHaveLength(5);
+
+        for (let index = 0; index < 5; index++) {
+          const recommendation = recommendations[index];
+
+          expect(recommendation.movieId).toBe(makeMovie(index).id);
+          expect(recommendation.order).toBe(index);
+
+          const rawSimilarity = 1 - index * 0.05;
+          const expectedScore = (rawSimilarity + 1) / 2;
+
+          expect(recommendation.score).toBeCloseTo(expectedScore, 12);
+
+          expect(recommendation.score).toBeGreaterThanOrEqual(0);
+          expect(recommendation.score).toBeLessThanOrEqual(1);
+
+          if (index > 0) {
+            expect(recommendations[index - 1].score).toBeGreaterThanOrEqual(recommendation.score);
+          }
+        }
       });
 
       it('supports catalogues smaller than the queue limit', async () => {

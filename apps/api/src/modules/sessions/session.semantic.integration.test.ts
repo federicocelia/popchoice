@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   sessionCreate: vi.fn(),
   sessionFindUnique: vi.fn(),
   sessionUpdateMany: vi.fn(),
+  enrichHybridCandidates: vi.fn(),
 }));
 
 vi.mock('../recommendations/embeddings/embedding.client.js', () => ({
@@ -17,6 +18,9 @@ vi.mock('../recommendations/embeddings/embedding.client.js', () => ({
 
 vi.mock('../recommendations/providers/semantic.provider.js', () => ({
   findSemanticMovies: mocks.findSemanticMovies,
+}));
+vi.mock('../recommendations/hybrid/hybrid.enrichment.js', () => ({
+  enrichHybridCandidates: mocks.enrichHybridCandidates,
 }));
 vi.mock('../catalogue/catalogue.genres.js', () => ({
   getCatalogueGenres: mocks.getCatalogueGenres,
@@ -107,6 +111,19 @@ beforeEach(() => {
 
   mocks.findSemanticMovies.mockResolvedValue([{ movieId: movie.id, score: 0.95 }]);
 
+  mocks.enrichHybridCandidates.mockImplementation(
+    async (matches: { movieId: string; score: number }[]) => {
+      return matches.map((match) => ({
+        movieId: match.movieId,
+        year: movie.year,
+        genres: ['Science Fiction', 'Drama'],
+        semanticSimilarity: match.score,
+        structuredAlignment: null,
+        metadataScore: null,
+      }));
+    },
+  );
+
   mocks.sessionCreate.mockResolvedValue(session);
   mocks.sessionFindUnique.mockResolvedValue(session);
   mocks.sessionUpdateMany.mockResolvedValue({ count: 1 });
@@ -165,7 +182,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
         modelId,
         releasePreference: 'Modern movies',
       },
-      10,
+      50,
       {
         release: null,
         excludedGenres: [],
@@ -180,13 +197,70 @@ describe('HTTP-to-semantic recommendation integration', () => {
               {
                 movieId: movie.id,
                 order: 0,
-                score: 0.95,
+                score: expect.closeTo(0.975, 12),
               },
             ],
           },
         }),
       }),
     );
+  });
+  it('persists hybrid-ranked recommendations instead of raw semantic order', async () => {
+    mocks.findSemanticMovies.mockResolvedValue([
+      { movieId: 'movie-a', score: 0.9 },
+      { movieId: 'movie-b', score: 0.8 },
+    ]);
+
+    mocks.enrichHybridCandidates.mockResolvedValue([
+      {
+        movieId: 'movie-a',
+        year: 2020,
+        genres: ['Drama'],
+        semanticSimilarity: 0.9,
+        structuredAlignment: 0,
+        metadataScore: 0.5,
+      },
+      {
+        movieId: 'movie-b',
+        year: 2020,
+        genres: ['Drama'],
+        semanticSimilarity: 0.8,
+        structuredAlignment: 1,
+        metadataScore: 0.5,
+      },
+    ]);
+
+    const response = await request(app).post(endpoint).send(answers);
+
+    expect(response.status).toBe(201);
+
+    expect(mocks.generateEmbedding).toHaveBeenCalledOnce();
+    expect(mocks.findSemanticMovies).toHaveBeenCalledOnce();
+
+    expect(mocks.enrichHybridCandidates).toHaveBeenCalledExactlyOnceWith([
+      { movieId: 'movie-a', score: 0.9 },
+      { movieId: 'movie-b', score: 0.8 },
+    ]);
+
+    expect(mocks.sessionCreate).toHaveBeenCalledOnce();
+
+    const creationArgs = mocks.sessionCreate.mock.calls[0]?.[0];
+
+    const persistedRecommendations = creationArgs.data.recommendations.create;
+
+    expect(persistedRecommendations).toHaveLength(2);
+
+    expect(persistedRecommendations.map((item: { movieId: string }) => item.movieId)).toEqual([
+      'movie-b',
+      'movie-a',
+    ]);
+
+    expect(persistedRecommendations.map((item: { order: number }) => item.order)).toEqual([0, 1]);
+
+    expect(persistedRecommendations[0].score).toBeGreaterThan(persistedRecommendations[1].score);
+
+    expect(persistedRecommendations[0].score).toBeGreaterThanOrEqual(0);
+    expect(persistedRecommendations[0].score).toBeLessThanOrEqual(1);
   });
 
   it('does not generate another embedding during session recovery', async () => {
@@ -256,7 +330,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
         modelId,
         releasePreference: 'After 2015',
       }),
-      10,
+      50,
       {
         release: {
           operator: 'after',
@@ -279,7 +353,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
     expect(response.status).toBe(201);
 
-    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 10, {
+    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 50, {
       release: null,
       excludedGenres: ['Horror'],
     });
@@ -297,7 +371,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
     expect(response.status).toBe(201);
 
-    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 10, {
+    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 50, {
       release: {
         operator: 'after',
         year: 2015,
@@ -317,7 +391,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
     expect(response.status).toBe(201);
 
-    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 10, {
+    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 50, {
       release: null,
       excludedGenres: [],
     });
@@ -331,7 +405,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
     expect(response.status).toBe(201);
 
-    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 10, {
+    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 50, {
       release: null,
       excludedGenres: ['Horror'],
     });
@@ -403,6 +477,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
     );
   });
   it('persists a shorter queue when only one eligible movie exists', async () => {
+    // 1. Simulate semantic retrieval returning one movie.
     mocks.findSemanticMovies.mockResolvedValue([
       {
         movieId: movie.id,
@@ -410,6 +485,33 @@ describe('HTTP-to-semantic recommendation integration', () => {
       },
     ]);
 
+    // 2. Supply metadata satisfying the release constraint.
+    mocks.enrichHybridCandidates.mockResolvedValue([
+      {
+        movieId: movie.id,
+        year: 2020,
+        genres: ['Science Fiction', 'Drama'],
+        semanticSimilarity: 0.95,
+        structuredAlignment: null,
+        metadataScore: null,
+      },
+    ]);
+
+    // 3. Simulate Prisma returning the persisted eligible movie.
+    mocks.sessionCreate.mockResolvedValue({
+      ...session,
+      recommendations: [
+        {
+          ...recommendation,
+          movie: {
+            ...movie,
+            year: 2020,
+          },
+        },
+      ],
+    });
+
+    // 4. Submit a questionnaire with an explicit release restriction.
     const response = await request(app)
       .post(endpoint)
       .send({
@@ -417,8 +519,18 @@ describe('HTTP-to-semantic recommendation integration', () => {
         releasePreference: 'After 2015',
       });
 
+    // 5. Verify successful session creation.
     expect(response.status).toBe(201);
 
+    // 6. Verify hybrid enrichment received the semantic candidate.
+    expect(mocks.enrichHybridCandidates).toHaveBeenCalledExactlyOnceWith([
+      {
+        movieId: movie.id,
+        score: 0.95,
+      },
+    ]);
+
+    // 7. Verify the normalized hybrid score was persisted.
     expect(mocks.sessionCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -427,7 +539,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
               {
                 movieId: movie.id,
                 order: 0,
-                score: 0.95,
+                score: expect.closeTo(0.975, 12),
               },
             ],
           },
@@ -435,6 +547,10 @@ describe('HTTP-to-semantic recommendation integration', () => {
       }),
     );
 
+    // 8. Verify the returned recommendation is eligible.
+    expect(response.body.recommendation.movie.releaseYear).toBe(2020);
+
+    // 9. A single recommendation has no next item.
     expect(response.body.hasNext).toBe(false);
   });
 });

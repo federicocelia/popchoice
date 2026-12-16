@@ -9,6 +9,9 @@ import { generateQueryEmbedding } from '../recommendations/embeddings/query-embe
 import { findSemanticMovies } from '../recommendations/providers/semantic.provider.js';
 import { extractConstraints } from '../recommendations/semantic/constraints.js';
 
+import { enrichHybridCandidates } from '../recommendations/hybrid/hybrid.enrichment.js';
+import { rankHybridCandidates } from '../recommendations/hybrid/hybrid.ranking.js';
+
 const RECOMMENDATION_QUEUE_LIMIT = 10;
 
 type AdvanceSessionResult =
@@ -42,10 +45,17 @@ export async function createSession(answers: Answer): Promise<SessionResponseDto
   const queryEmbedding = await generateQueryEmbedding(validatedAnswers);
 
   // 5. Retrieve only eligible semantic candidates.
-  const semanticMovies = await findSemanticMovies(
-    queryEmbedding,
-    RECOMMENDATION_QUEUE_LIMIT,
+  // Retrieve enough eligible semantic candidates for hybrid ranking.
+  const semanticMovies = await findSemanticMovies(queryEmbedding, 50, constraints.hard);
+
+  // Enrich candidates in one bounded database query.
+  const enrichedCandidates = await enrichHybridCandidates(semanticMovies);
+
+  // Apply eligibility again and compose normalized hybrid scores.
+  const rankedMovies = rankHybridCandidates(
+    enrichedCandidates,
     constraints.hard,
+    RECOMMENDATION_QUEUE_LIMIT,
   );
 
   // 6. Persist the questionnaire and ordered recommendation queue.
@@ -61,7 +71,7 @@ export async function createSession(answers: Answer): Promise<SessionResponseDto
         },
 
         recommendations: {
-          create: semanticMovies.map((match, index) => ({
+          create: rankedMovies.map((match, index) => ({
             movieId: match.movieId,
             order: index,
             score: match.score,
