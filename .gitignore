@@ -31,3 +31,6 @@ Thumbs.db
 .claude/
 .windsurf/
 skills-lock.json
+
+# Generated recommendation evaluation output
+apps/api/evaluation-results.json
