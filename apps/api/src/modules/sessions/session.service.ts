@@ -2,8 +2,12 @@ import { answerSchema, type Answer, type SessionResponseDto } from '@popchoice/c
 
 import { prisma } from '../../lib/prisma.js';
 
+import { getCatalogueGenres } from '../catalogue/catalogue.genres.js';
+
 import { generateQueryEmbedding } from '../recommendations/embeddings/query-embedding.js';
+
 import { findSemanticMovies } from '../recommendations/providers/semantic.provider.js';
+import { extractConstraints } from '../recommendations/semantic/constraints.js';
 
 const RECOMMENDATION_QUEUE_LIMIT = 10;
 
@@ -23,15 +27,28 @@ type AdvanceSessionResult =
     };
 
 export async function createSession(answers: Answer): Promise<SessionResponseDto> {
+  // 1. Validate the questionnaire.
   const validatedAnswers = answerSchema.parse(answers);
 
-  // Generate one query embedding before opening the transaction.
+  // 2. Retrieve the maintained genre vocabulary.
+  // This does not scan the Movie table.
+  const availableGenres = await getCatalogueGenres();
+
+  // 3. Extract supported explicit constraints.
+  const constraints = extractConstraints(validatedAnswers, availableGenres);
+
+  // 4. Generate the semantic query embedding once.
+  // Keep external work outside the transaction.
   const queryEmbedding = await generateQueryEmbedding(validatedAnswers);
 
-  // Retrieve semantically ranked movies from the local catalogue.
-  const semanticMovies = await findSemanticMovies(queryEmbedding, RECOMMENDATION_QUEUE_LIMIT);
+  // 5. Retrieve only eligible semantic candidates.
+  const semanticMovies = await findSemanticMovies(
+    queryEmbedding,
+    RECOMMENDATION_QUEUE_LIMIT,
+    constraints.hard,
+  );
 
-  // Persist the questionnaire and ordered recommendation queue.
+  // 6. Persist the questionnaire and ordered recommendation queue.
   const session = await prisma.$transaction(async (tx) => {
     return tx.recommendationSession.create({
       data: {

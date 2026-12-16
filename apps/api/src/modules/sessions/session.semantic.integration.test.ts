@@ -4,6 +4,7 @@ import request from 'supertest';
 const mocks = vi.hoisted(() => ({
   generateEmbedding: vi.fn(),
   findSemanticMovies: vi.fn(),
+  getCatalogueGenres: vi.fn(),
   transaction: vi.fn(),
   sessionCreate: vi.fn(),
   sessionFindUnique: vi.fn(),
@@ -16,6 +17,9 @@ vi.mock('../recommendations/embeddings/embedding.client.js', () => ({
 
 vi.mock('../recommendations/providers/semantic.provider.js', () => ({
   findSemanticMovies: mocks.findSemanticMovies,
+}));
+vi.mock('../catalogue/catalogue.genres.js', () => ({
+  getCatalogueGenres: mocks.getCatalogueGenres,
 }));
 
 vi.mock('../../lib/prisma.js', () => ({
@@ -79,6 +83,18 @@ const sanitizedAnswers = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+
+  mocks.getCatalogueGenres.mockResolvedValue([
+    'Action',
+    'Adventure',
+    'Comedy',
+    'Drama',
+    'Horror',
+    'Mystery',
+    'Romance',
+    'Science Fiction',
+    'Thriller',
+  ]);
 
   process.env.EMBEDDING_PROVIDER = 'openai';
   process.env.EMBEDDING_MODEL = 'text-embedding-3-small';
@@ -150,6 +166,10 @@ describe('HTTP-to-semantic recommendation integration', () => {
         releasePreference: 'Modern movies',
       },
       10,
+      {
+        release: null,
+        excludedGenres: [],
+      },
     );
 
     expect(mocks.sessionCreate).toHaveBeenCalledWith(
@@ -177,6 +197,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
     expect(mocks.generateEmbedding).not.toHaveBeenCalled();
     expect(mocks.findSemanticMovies).not.toHaveBeenCalled();
+    expect(mocks.getCatalogueGenres).not.toHaveBeenCalled();
   });
 
   it('does not generate another embedding during recommendation advancement', async () => {
@@ -190,6 +211,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
     expect(mocks.generateEmbedding).not.toHaveBeenCalled();
     expect(mocks.findSemanticMovies).not.toHaveBeenCalled();
+    expect(mocks.getCatalogueGenres).not.toHaveBeenCalled();
   });
 
   it('rejects invalid questionnaire input before embedding', async () => {
@@ -217,5 +239,202 @@ describe('HTTP-to-semantic recommendation integration', () => {
     expect(mocks.findSemanticMovies).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(mocks.sessionCreate).not.toHaveBeenCalled();
+  });
+  it('passes explicit release constraints from HTTP to semantic retrieval', async () => {
+    const response = await request(app)
+      .post(endpoint)
+      .send({
+        ...answers,
+        releasePreference: 'After 2015',
+      });
+
+    expect(response.status).toBe(201);
+
+    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        vector,
+        modelId,
+        releasePreference: 'After 2015',
+      }),
+      10,
+      {
+        release: {
+          operator: 'after',
+          year: 2015,
+          inclusive: false,
+        },
+        excludedGenres: [],
+      },
+    );
+
+    expect(mocks.sessionCreate).toHaveBeenCalledOnce();
+  });
+  it('passes explicit genre exclusions from HTTP to semantic retrieval', async () => {
+    const response = await request(app)
+      .post(endpoint)
+      .send({
+        ...answers,
+        moodPreference: 'Something mysterious. No Horror movies.',
+      });
+
+    expect(response.status).toBe(201);
+
+    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 10, {
+      release: null,
+      excludedGenres: ['Horror'],
+    });
+
+    expect(mocks.getCatalogueGenres).toHaveBeenCalledOnce();
+  });
+  it('combines release and genre constraints from the questionnaire', async () => {
+    const response = await request(app)
+      .post(endpoint)
+      .send({
+        ...answers,
+        releasePreference: 'After 2015',
+        moodPreference: 'No Horror movies.',
+      });
+
+    expect(response.status).toBe(201);
+
+    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 10, {
+      release: {
+        operator: 'after',
+        year: 2015,
+        inclusive: false,
+      },
+      excludedGenres: ['Horror'],
+    });
+  });
+  it('does not invent hard constraints from ambiguous questionnaire answers', async () => {
+    const response = await request(app)
+      .post(endpoint)
+      .send({
+        ...answers,
+        releasePreference: 'Something recent',
+        moodPreference: 'No Horror unless it is psychological Horror.',
+      });
+
+    expect(response.status).toBe(201);
+
+    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 10, {
+      release: null,
+      excludedGenres: [],
+    });
+  });
+  it('preserves current exclusions despite historical enjoyment', async () => {
+    const response = await request(app).post(endpoint).send({
+      favoriteMovieAndWhy: 'I love Horror movies because of their psychological tension.',
+      releasePreference: 'Any release year',
+      moodPreference: 'No Horror movies tonight.',
+    });
+
+    expect(response.status).toBe(201);
+
+    expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 10, {
+      release: null,
+      excludedGenres: ['Horror'],
+    });
+  });
+  it('does not persist a session when catalogue vocabulary retrieval fails', async () => {
+    mocks.getCatalogueGenres.mockRejectedValue(new Error('Catalogue vocabulary unavailable'));
+
+    const response = await request(app).post(endpoint).send(answers);
+
+    expect(response.status).toBe(500);
+
+    expect(mocks.getCatalogueGenres).toHaveBeenCalledOnce();
+
+    expect(mocks.generateEmbedding).not.toHaveBeenCalled();
+    expect(mocks.findSemanticMovies).not.toHaveBeenCalled();
+
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.sessionCreate).not.toHaveBeenCalled();
+  });
+  it('does not persist a session when eligibility retrieval fails', async () => {
+    mocks.findSemanticMovies.mockRejectedValue(new Error('Semantic eligibility retrieval failed'));
+
+    const response = await request(app)
+      .post(endpoint)
+      .send({
+        ...answers,
+        releasePreference: 'After 2015',
+        moodPreference: 'No Horror movies.',
+      });
+
+    expect(response.status).toBe(500);
+
+    expect(mocks.getCatalogueGenres).toHaveBeenCalledOnce();
+    expect(mocks.generateEmbedding).toHaveBeenCalledOnce();
+    expect(mocks.findSemanticMovies).toHaveBeenCalledOnce();
+
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.sessionCreate).not.toHaveBeenCalled();
+  });
+  it('creates an empty recommendation queue when no eligible movies exist', async () => {
+    mocks.findSemanticMovies.mockResolvedValue([]);
+
+    mocks.sessionCreate.mockResolvedValue({
+      ...session,
+      recommendations: [],
+    });
+
+    const response = await request(app)
+      .post(endpoint)
+      .send({
+        ...answers,
+        releasePreference: 'After 2015',
+        moodPreference: 'No Horror movies.',
+      });
+
+    expect(response.status).toBe(201);
+
+    expect(response.body.recommendation).toBeNull();
+    expect(response.body.hasNext).toBe(false);
+
+    expect(mocks.sessionCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          recommendations: {
+            create: [],
+          },
+        }),
+      }),
+    );
+  });
+  it('persists a shorter queue when only one eligible movie exists', async () => {
+    mocks.findSemanticMovies.mockResolvedValue([
+      {
+        movieId: movie.id,
+        score: 0.95,
+      },
+    ]);
+
+    const response = await request(app)
+      .post(endpoint)
+      .send({
+        ...answers,
+        releasePreference: 'After 2015',
+      });
+
+    expect(response.status).toBe(201);
+
+    expect(mocks.sessionCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          recommendations: {
+            create: [
+              {
+                movieId: movie.id,
+                order: 0,
+                score: 0.95,
+              },
+            ],
+          },
+        }),
+      }),
+    );
+
+    expect(response.body.hasNext).toBe(false);
   });
 });

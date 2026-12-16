@@ -85,3 +85,8 @@ model MovieEmbedding {
   @@unique([movieId, modelId, contentHash])
   @@index([movieId])
 }
+
+model CatalogueGenre {
+  id   String @id @default(cuid())
+  name String @unique
+}

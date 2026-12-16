@@ -5,6 +5,8 @@ import type { TmdbMovieDetails } from './tmdb.types.js';
 const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   upsert: vi.fn(),
+  createManyGenres: vi.fn(),
+  transaction: vi.fn(),
   getTmdbMovieDetails: vi.fn(),
   mapTmdbMovieToPrisma: vi.fn(),
 }));
@@ -13,8 +15,8 @@ vi.mock('../../lib/prisma.js', () => ({
   prisma: {
     movie: {
       findUnique: mocks.findUnique,
-      upsert: mocks.upsert,
     },
+    $transaction: mocks.transaction,
   },
 }));
 
@@ -75,18 +77,243 @@ beforeEach(() => {
   vi.resetAllMocks();
 
   mocks.getTmdbMovieDetails.mockResolvedValue(validMovie);
-
   mocks.mapTmdbMovieToPrisma.mockReturnValue(validMovieData);
-
   mocks.findUnique.mockResolvedValue(null);
 
   mocks.upsert.mockResolvedValue({
     id: 'local-movie-id',
     ...validMovieData,
   });
+
+  mocks.createManyGenres.mockResolvedValue({
+    count: 2,
+  });
+
+  mocks.transaction.mockImplementation(
+    async (
+      callback: (tx: {
+        movie: {
+          upsert: typeof mocks.upsert;
+        };
+        catalogueGenre: {
+          createMany: typeof mocks.createManyGenres;
+        };
+      }) => Promise<unknown>,
+    ) =>
+      callback({
+        movie: {
+          upsert: mocks.upsert,
+        },
+        catalogueGenre: {
+          createMany: mocks.createManyGenres,
+        },
+      }),
+  );
 });
 
 describe('importCatalogueSample', () => {
+  describe('atomic movie and genre registration', () => {
+    it('supports Prisma scalar-list set input for genre registration', async () => {
+      mocks.mapTmdbMovieToPrisma.mockReturnValue({
+        ...validMovieData,
+        genres: {
+          set: ['Horror', 'horror', 'Drama'],
+        },
+      });
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.imported).toBe(1);
+
+      expect(mocks.createManyGenres).toHaveBeenCalledExactlyOnceWith({
+        data: [{ name: 'Horror' }, { name: 'Drama' }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('persists movie and genres inside one transaction', async () => {
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.imported).toBe(1);
+
+      expect(mocks.transaction).toHaveBeenCalledOnce();
+      expect(mocks.upsert).toHaveBeenCalledOnce();
+      expect(mocks.createManyGenres).toHaveBeenCalledOnce();
+
+      expect(mocks.createManyGenres).toHaveBeenCalledWith({
+        data: [{ name: 'Science Fiction' }, { name: 'Adventure' }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('registers genres only after movie upsert succeeds', async () => {
+      const operations: string[] = [];
+
+      mocks.upsert.mockImplementation(async () => {
+        operations.push('movie');
+        return { id: 'movie-1' };
+      });
+
+      mocks.createManyGenres.mockImplementation(async () => {
+        operations.push('genres');
+        return { count: 2 };
+      });
+
+      await importCatalogueSample([438631]);
+
+      expect(operations).toEqual(['movie', 'genres']);
+    });
+
+    it('does not register genres when movie upsert fails', async () => {
+      mocks.upsert.mockRejectedValue(new Error('Movie upsert failed'));
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.failed).toBe(1);
+      expect(result.imported).toBe(0);
+
+      expect(mocks.createManyGenres).not.toHaveBeenCalled();
+    });
+
+    it('does not report success when genre registration fails', async () => {
+      mocks.createManyGenres.mockRejectedValue(new Error('Genre registration failed'));
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result).toEqual({
+        requested: 1,
+        imported: 0,
+        updated: 0,
+        skipped: 0,
+        failed: 1,
+      });
+
+      expect(mocks.transaction).toHaveBeenCalledOnce();
+      expect(mocks.upsert).toHaveBeenCalledOnce();
+    });
+
+    it('does not register genres for rejected movie metadata', async () => {
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(null);
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.skipped).toBe(1);
+
+      expect(mocks.transaction).not.toHaveBeenCalled();
+      expect(mocks.createManyGenres).not.toHaveBeenCalled();
+    });
+
+    it('allows movies without genre metadata', async () => {
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(
+        createMovieData({
+          genres: [],
+        }),
+      );
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result.imported).toBe(1);
+      expect(mocks.upsert).toHaveBeenCalledOnce();
+      expect(mocks.createManyGenres).not.toHaveBeenCalled();
+    });
+
+    it('uses duplicate-safe genre registration on repeated imports', async () => {
+      mocks.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'existing-movie' });
+
+      const first = await importCatalogueSample([438631]);
+      const second = await importCatalogueSample([438631]);
+
+      expect(first.imported).toBe(1);
+      expect(second.updated).toBe(1);
+
+      expect(mocks.transaction).toHaveBeenCalledTimes(2);
+      expect(mocks.createManyGenres).toHaveBeenCalledTimes(2);
+
+      for (const [arguments_] of mocks.createManyGenres.mock.calls) {
+        expect(arguments_.skipDuplicates).toBe(true);
+      }
+    });
+    it('deduplicates genre names case-insensitively before registration', async () => {
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(
+        createMovieData({
+          genres: ['Horror', 'horror', ' HORROR ', 'Drama', 'drama'],
+        }),
+      );
+
+      const result = await importCatalogueSample([438631]);
+
+      expect(result).toEqual({
+        requested: 1,
+        imported: 1,
+        updated: 0,
+        skipped: 0,
+        failed: 0,
+      });
+
+      expect(mocks.transaction).toHaveBeenCalledOnce();
+
+      expect(mocks.upsert).toHaveBeenCalledOnce();
+
+      expect(mocks.createManyGenres).toHaveBeenCalledExactlyOnceWith({
+        data: [{ name: 'Horror' }, { name: 'Drama' }],
+        skipDuplicates: true,
+      });
+    });
+    it('does not mutate the original movie genre metadata', async () => {
+      const genres = ['Horror', 'horror', ' HORROR ', 'Drama'];
+
+      const movieData = createMovieData({
+        genres: [...genres],
+      });
+
+      mocks.mapTmdbMovieToPrisma.mockReturnValue(movieData);
+
+      await importCatalogueSample([438631]);
+
+      expect(movieData.genres).toEqual(genres);
+
+      expect(mocks.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({
+            genres,
+          }),
+          update: expect.objectContaining({
+            genres,
+          }),
+        }),
+      );
+
+      expect(mocks.createManyGenres).toHaveBeenCalledWith({
+        data: [{ name: 'Horror' }, { name: 'Drama' }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('continues importing after genre registration fails for one movie', async () => {
+      mocks.getTmdbMovieDetails.mockImplementation(async (id: number) => createMovie({ id }));
+
+      mocks.mapTmdbMovieToPrisma.mockImplementation((movie: TmdbMovieDetails) =>
+        createMovieData({ tmdbId: movie.id }),
+      );
+
+      mocks.createManyGenres
+        .mockRejectedValueOnce(new Error('Genre registration failed'))
+        .mockResolvedValueOnce({ count: 2 });
+
+      const result = await importCatalogueSample([100, 200]);
+
+      expect(result).toEqual({
+        requested: 2,
+        imported: 1,
+        updated: 0,
+        skipped: 0,
+        failed: 1,
+      });
+
+      expect(mocks.transaction).toHaveBeenCalledTimes(2);
+      expect(mocks.createManyGenres).toHaveBeenCalledTimes(2);
+    });
+  });
   describe('input validation', () => {
     it('rejects an empty movie list', async () => {
       await expect(importCatalogueSample([])).rejects.toThrow(

@@ -80,10 +80,46 @@ export async function importCatalogueSample(tmdbIds: number[]): Promise<Catalogu
 
       // The unique TMDB identity determines whether Prisma
       // creates a new movie or updates the existing record.
-      await prisma.movie.upsert({
-        where: { tmdbId },
-        create: movieData,
-        update: updateData,
+      // Persist movie metadata and its genre vocabulary atomically.
+      await prisma.$transaction(async (tx) => {
+        // Preserve the stable TMDB identity and local movie ID.
+        await tx.movie.upsert({
+          where: { tmdbId },
+          create: movieData,
+          update: updateData,
+        });
+
+        // Resolve the Prisma scalar-list input into an actual array.
+        const sourceGenres = Array.isArray(movieData.genres)
+          ? movieData.genres
+          : (movieData.genres?.set ?? []);
+
+        // Normalize and deduplicate genre names case-insensitively.
+        const uniqueGenres = new Map<string, string>();
+
+        for (const value of sourceGenres) {
+          const name = value.trim();
+
+          if (!name) {
+            continue;
+          }
+
+          const key = name.toLowerCase();
+
+          if (!uniqueGenres.has(key)) {
+            uniqueGenres.set(key, name);
+          }
+        }
+
+        const genres = [...uniqueGenres.values()];
+
+        // Register only unique, non-empty genre names.
+        if (genres.length > 0) {
+          await tx.catalogueGenre.createMany({
+            data: genres.map((name) => ({ name })),
+            skipDuplicates: true,
+          });
+        }
       });
 
       if (existingMovie) {
