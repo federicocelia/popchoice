@@ -1,0 +1,1641 @@
+{
+  "generatedAt": "2026-12-17T17:46:08.124Z",
+  "evaluationCases": 21,
+  "configuration": {
+    "semanticCandidateLimit": 50,
+    "recommendationLimit": 10
+  },
+  "summary": {
+    "semantic": {
+      "totalRuns": 21,
+      "successfulRuns": 21,
+      "failedRuns": 0,
+      "totalRecommendations": 210,
+      "duplicateRecommendations": 0,
+      "reviewedRecommendations": 210,
+      "unreviewedRecommendations": 0,
+      "confirmedConstraintViolations": 18,
+      "unassessedConstraints": 183,
+      "relevanceAt5": 0.580952380952381,
+      "relevanceAt10": 0.49047619047619045,
+      "medianLatencyMs": 264.5661,
+      "p95LatencyMs": 624.1806999999999,
+      "maxLatencyMs": 2398.2624
+    },
+    "baseline": {
+      "totalRuns": 21,
+      "successfulRuns": 21,
+      "failedRuns": 0,
+      "totalRecommendations": 210,
+      "duplicateRecommendations": 0,
+      "reviewedRecommendations": 210,
+      "unreviewedRecommendations": 0,
+      "confirmedConstraintViolations": 4,
+      "unassessedConstraints": 197,
+      "relevanceAt5": 0,
+      "relevanceAt10": 0.014285714285714285,
+      "medianLatencyMs": 5.08469999999943,
+      "p95LatencyMs": 7.657200000000103,
+      "maxLatencyMs": 10.141799999999876
+    }
+  },
+  "failures": [],
+  "runs": [
+    {
+      "caseId": "emotional-exploration-1",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnuyna30003c0vjyr39axe7"
+        },
+        {
+          "movieId": "cmxnw137e000c5cvjnfulwk4a"
+        },
+        {
+          "movieId": "cmxnw11rf00005cvjckl64uro"
+        },
+        {
+          "movieId": "cmxnw12iy00065cvjy0hpnfh1"
+        },
+        {
+          "movieId": "cmxnw12za000a5cvjfgou32gw"
+        },
+        {
+          "movieId": "cmxnw12en00055cvja1fieecw"
+        },
+        {
+          "movieId": "cmxoiz93g001vs4vjmbakhhy9"
+        },
+        {
+          "movieId": "cmxnw15do000v5cvjr2wahm3x"
+        },
+        {
+          "movieId": "cmxnw124e00035cvj6g4duw0u"
+        },
+        {
+          "movieId": "cmxnw15t2000z5cvjezffai7k"
+        }
+      ],
+      "durationMs": 2398.2624,
+      "failure": null
+    },
+    {
+      "caseId": "emotional-exploration-1",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 10.141799999999876,
+      "failure": null
+    },
+    {
+      "caseId": "emotional-exploration-2",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw124e00035cvj6g4duw0u"
+        },
+        {
+          "movieId": "cmxnuyna30003c0vjyr39axe7"
+        },
+        {
+          "movieId": "cmxnw11rf00005cvjckl64uro"
+        },
+        {
+          "movieId": "cmxnw137e000c5cvjnfulwk4a"
+        },
+        {
+          "movieId": "cmxnw18e8001k5cvj3ks1yull"
+        },
+        {
+          "movieId": "cmxnw17tn001g5cvjdr7yosfo"
+        },
+        {
+          "movieId": "cmxnw12vc00095cvjcnl9u906"
+        },
+        {
+          "movieId": "cmxnw128g00045cvjcqknqd9t"
+        },
+        {
+          "movieId": "cmxnw1i2k003u5cvjbmt2lokr"
+        },
+        {
+          "movieId": "cmxoiz93g001vs4vjmbakhhy9"
+        }
+      ],
+      "durationMs": 313.83590000000004,
+      "failure": null
+    },
+    {
+      "caseId": "emotional-exploration-2",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 7.657200000000103,
+      "failure": null
+    },
+    {
+      "caseId": "emotional-exploration-3",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnuyna30003c0vjyr39axe7"
+        },
+        {
+          "movieId": "cmxnw11rf00005cvjckl64uro"
+        },
+        {
+          "movieId": "cmxnw137e000c5cvjnfulwk4a"
+        },
+        {
+          "movieId": "cmxnw14q2000p5cvj3n0u0dcq"
+        },
+        {
+          "movieId": "cmxnw15le000x5cvj8oq9r0l9"
+        },
+        {
+          "movieId": "cmxnw18e8001k5cvj3ks1yull"
+        },
+        {
+          "movieId": "cmxnw15hl000w5cvj8vxftqci"
+        },
+        {
+          "movieId": "cmxnw15do000v5cvjr2wahm3x"
+        },
+        {
+          "movieId": "cmxnw1mje004w5cvjtqm42gwz"
+        },
+        {
+          "movieId": "cmxnw124e00035cvj6g4duw0u"
+        }
+      ],
+      "durationMs": 624.1806999999999,
+      "failure": null
+    },
+    {
+      "caseId": "emotional-exploration-3",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 3.9468000000006214,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-mystery-1",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw1awr00265cvjlruhj9kc"
+        },
+        {
+          "movieId": "cmxnw1d2n002n5cvjkplyh3s8"
+        },
+        {
+          "movieId": "cmxnw1cdf002h5cvj9l6hvvuo"
+        },
+        {
+          "movieId": "cmxnw1bw8002d5cvj9qf167vi"
+        },
+        {
+          "movieId": "cmxnw1o4y005a5cvj189imwi9"
+        },
+        {
+          "movieId": "cmxnw1b0l00275cvjgln3zuh2"
+        },
+        {
+          "movieId": "cmxnw1i2k003u5cvjbmt2lokr"
+        },
+        {
+          "movieId": "cmxnw1n7e00525cvj4w090dzg"
+        },
+        {
+          "movieId": "cmxnw1cm3002j5cvjfi06pbw5"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        }
+      ],
+      "durationMs": 264.85639999999967,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-mystery-1",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 4.325199999999313,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-mystery-2",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw1n7e00525cvj4w090dzg"
+        },
+        {
+          "movieId": "cmxnw1o4y005a5cvj189imwi9"
+        },
+        {
+          "movieId": "cmxnw1bw8002d5cvj9qf167vi"
+        },
+        {
+          "movieId": "cmxnuyn8m0002c0vjnbjw8amp"
+        },
+        {
+          "movieId": "cmxnw1bf7002a5cvj6a1bi2sd"
+        },
+        {
+          "movieId": "cmxnw1awr00265cvjlruhj9kc"
+        },
+        {
+          "movieId": "cmxnw1i2k003u5cvjbmt2lokr"
+        },
+        {
+          "movieId": "cmxnw1nfe00545cvjki7jj6fi"
+        },
+        {
+          "movieId": "cmxnw1b0l00275cvjgln3zuh2"
+        },
+        {
+          "movieId": "cmxoiza7r0024s4vjeqmjqjtp"
+        }
+      ],
+      "durationMs": 250.5708999999997,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-mystery-2",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 4.353299999999763,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-mystery-3",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw1awr00265cvjlruhj9kc"
+        },
+        {
+          "movieId": "cmxnw1o4y005a5cvj189imwi9"
+        },
+        {
+          "movieId": "cmxnw1bw8002d5cvj9qf167vi"
+        },
+        {
+          "movieId": "cmxnw1nfe00545cvjki7jj6fi"
+        },
+        {
+          "movieId": "cmxnw1c0s002e5cvjbm6208j5"
+        },
+        {
+          "movieId": "cmxnw124e00035cvj6g4duw0u"
+        },
+        {
+          "movieId": "cmxnuyn8m0002c0vjnbjw8amp"
+        },
+        {
+          "movieId": "cmxnw1cm3002j5cvjfi06pbw5"
+        },
+        {
+          "movieId": "cmxoiz5rx0016s4vjbmka0van"
+        },
+        {
+          "movieId": "cmxnw1nbi00535cvjpy04alae"
+        }
+      ],
+      "durationMs": 250.18059999999969,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-mystery-3",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 3.3110999999998967,
+      "failure": null
+    },
+    {
+      "caseId": "uplifting-1",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw18us001o5cvj111ereyo"
+        },
+        {
+          "movieId": "cmxnw18e8001k5cvj3ks1yull"
+        },
+        {
+          "movieId": "cmxoiz6ol001cs4vjxhlmqv5f"
+        },
+        {
+          "movieId": "cmxoiz78z001hs4vj2dt25693"
+        },
+        {
+          "movieId": "cmxnw1mje004w5cvjtqm42gwz"
+        },
+        {
+          "movieId": "cmxnw15do000v5cvjr2wahm3x"
+        },
+        {
+          "movieId": "cmxnw1mn6004x5cvj1ybqyv6a"
+        },
+        {
+          "movieId": "cmxnw15le000x5cvj8oq9r0l9"
+        },
+        {
+          "movieId": "cmxnw15hl000w5cvj8vxftqci"
+        },
+        {
+          "movieId": "cmxnw18mg001m5cvja0maj9qr"
+        }
+      ],
+      "durationMs": 252.4248000000007,
+      "failure": null
+    },
+    {
+      "caseId": "uplifting-1",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 5.775700000000143,
+      "failure": null
+    },
+    {
+      "caseId": "uplifting-2",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw1mn6004x5cvj1ybqyv6a"
+        },
+        {
+          "movieId": "cmxnw1mje004w5cvjtqm42gwz"
+        },
+        {
+          "movieId": "cmxnw18e8001k5cvj3ks1yull"
+        },
+        {
+          "movieId": "cmxnw15p3000y5cvj9n6m4i2v"
+        },
+        {
+          "movieId": "cmxnw15hl000w5cvj8vxftqci"
+        },
+        {
+          "movieId": "cmxnw15do000v5cvjr2wahm3x"
+        },
+        {
+          "movieId": "cmxnw18ig001l5cvjmpykvurm"
+        },
+        {
+          "movieId": "cmxnw155r000t5cvjdqn3d97w"
+        },
+        {
+          "movieId": "cmxnw1hcu003o5cvj6zzj431d"
+        },
+        {
+          "movieId": "cmxnw180x001h5cvjqvsad9hr"
+        }
+      ],
+      "durationMs": 262.97089999999935,
+      "failure": null
+    },
+    {
+      "caseId": "uplifting-2",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 6.533300000000054,
+      "failure": null
+    },
+    {
+      "caseId": "uplifting-3",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw1mje004w5cvjtqm42gwz"
+        },
+        {
+          "movieId": "cmxnw18e8001k5cvj3ks1yull"
+        },
+        {
+          "movieId": "cmxnw1mn6004x5cvj1ybqyv6a"
+        },
+        {
+          "movieId": "cmxnw15do000v5cvjr2wahm3x"
+        },
+        {
+          "movieId": "cmxnw155r000t5cvjdqn3d97w"
+        },
+        {
+          "movieId": "cmxnw1l49004k5cvj7huq4x58"
+        },
+        {
+          "movieId": "cmxoiz6ol001cs4vjxhlmqv5f"
+        },
+        {
+          "movieId": "cmxoiz9fo001ys4vjbdy2eh62"
+        },
+        {
+          "movieId": "cmxnw1hcu003o5cvj6zzj431d"
+        },
+        {
+          "movieId": "cmxnw16g500155cvjzvh0duub"
+        }
+      ],
+      "durationMs": 264.5661,
+      "failure": null
+    },
+    {
+      "caseId": "uplifting-3",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 5.171800000000076,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-horror-1",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw1d2n002n5cvjkplyh3s8"
+        },
+        {
+          "movieId": "cmxnw1e2k002w5cvj13f0xcaj"
+        },
+        {
+          "movieId": "cmxnw1dic002r5cvjyge985w4"
+        },
+        {
+          "movieId": "cmxnw1c4r002f5cvjeapwhxg7"
+        },
+        {
+          "movieId": "cmxnw1dqb002t5cvj1hxslc0x"
+        },
+        {
+          "movieId": "cmxnw1awr00265cvjlruhj9kc"
+        },
+        {
+          "movieId": "cmxoiz5rx0016s4vjbmka0van"
+        },
+        {
+          "movieId": "cmxoiz4gs000vs4vj5yjwmxxs"
+        },
+        {
+          "movieId": "cmxoiz5070010s4vj412kwqoq"
+        },
+        {
+          "movieId": "cmxnw1dug002u5cvjz29r4yq8"
+        }
+      ],
+      "durationMs": 317.53420000000006,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-horror-1",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 5.509799999999814,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-horror-2",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw1dai002p5cvjre3dyy4d"
+        },
+        {
+          "movieId": "cmxnw1dic002r5cvjyge985w4"
+        },
+        {
+          "movieId": "cmxnw1e2k002w5cvj13f0xcaj"
+        },
+        {
+          "movieId": "cmxnw1dea002q5cvj0lw5mf0q"
+        },
+        {
+          "movieId": "cmxnw1c4r002f5cvjeapwhxg7"
+        },
+        {
+          "movieId": "cmxnw1dqb002t5cvj1hxslc0x"
+        },
+        {
+          "movieId": "cmxnw1d2n002n5cvjkplyh3s8"
+        },
+        {
+          "movieId": "cmxnw1d6o002o5cvjd3rcybkd"
+        },
+        {
+          "movieId": "cmxoiz5070010s4vj412kwqoq"
+        },
+        {
+          "movieId": "cmxnw1dmc002s5cvjtmc57ov5"
+        }
+      ],
+      "durationMs": 252.20679999999993,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-horror-2",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 5.966800000000148,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-horror-3",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw1d2n002n5cvjkplyh3s8"
+        },
+        {
+          "movieId": "cmxnw1e2k002w5cvj13f0xcaj"
+        },
+        {
+          "movieId": "cmxnw1awr00265cvjlruhj9kc"
+        },
+        {
+          "movieId": "cmxnw1cm3002j5cvjfi06pbw5"
+        },
+        {
+          "movieId": "cmxnw1dug002u5cvjz29r4yq8"
+        },
+        {
+          "movieId": "cmxnw1dic002r5cvjyge985w4"
+        },
+        {
+          "movieId": "cmxnw1dyi002v5cvj2vdc3jto"
+        },
+        {
+          "movieId": "cmxnw1dea002q5cvj0lw5mf0q"
+        },
+        {
+          "movieId": "cmxnw1bw8002d5cvj9qf167vi"
+        },
+        {
+          "movieId": "cmxnw1c4r002f5cvjeapwhxg7"
+        }
+      ],
+      "durationMs": 243.73490000000038,
+      "failure": null
+    },
+    {
+      "caseId": "psychological-horror-3",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 4.890400000000227,
+      "failure": null
+    },
+    {
+      "caseId": "romance-1",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw1770001b5cvj9cq1lvcp"
+        },
+        {
+          "movieId": "cmxnw17ds001c5cvjfzjuxiu2"
+        },
+        {
+          "movieId": "cmxnw17hh001d5cvjns05gm90"
+        },
+        {
+          "movieId": "cmxnw18e8001k5cvj3ks1yull"
+        },
+        {
+          "movieId": "cmxnw1mje004w5cvjtqm42gwz"
+        },
+        {
+          "movieId": "cmxnw1mn6004x5cvj1ybqyv6a"
+        },
+        {
+          "movieId": "cmxnw17ln001e5cvj38o073xd"
+        },
+        {
+          "movieId": "cmxnw180x001h5cvjqvsad9hr"
+        },
+        {
+          "movieId": "cmxnw16r100175cvjig35sdpq"
+        },
+        {
+          "movieId": "cmxnw17tn001g5cvjdr7yosfo"
+        }
+      ],
+      "durationMs": 278.0084999999999,
+      "failure": null
+    },
+    {
+      "caseId": "romance-1",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 4.837000000000444,
+      "failure": null
+    },
+    {
+      "caseId": "romance-2",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw17ln001e5cvj38o073xd"
+        },
+        {
+          "movieId": "cmxnw18e8001k5cvj3ks1yull"
+        },
+        {
+          "movieId": "cmxnw1mje004w5cvjtqm42gwz"
+        },
+        {
+          "movieId": "cmxnw1mn6004x5cvj1ybqyv6a"
+        },
+        {
+          "movieId": "cmxnw1lta004q5cvjzlwmxe2r"
+        },
+        {
+          "movieId": "cmxnw1i2k003u5cvjbmt2lokr"
+        },
+        {
+          "movieId": "cmxnw17tn001g5cvjdr7yosfo"
+        },
+        {
+          "movieId": "cmxnw17ds001c5cvjfzjuxiu2"
+        },
+        {
+          "movieId": "cmxnw15do000v5cvjr2wahm3x"
+        },
+        {
+          "movieId": "cmxnw16r100175cvjig35sdpq"
+        }
+      ],
+      "durationMs": 443.2479000000003,
+      "failure": null
+    },
+    {
+      "caseId": "romance-2",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 5.428899999999885,
+      "failure": null
+    },
+    {
+      "caseId": "romance-3",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw18e8001k5cvj3ks1yull"
+        },
+        {
+          "movieId": "cmxnw1lta004q5cvjzlwmxe2r"
+        },
+        {
+          "movieId": "cmxnw1mje004w5cvjtqm42gwz"
+        },
+        {
+          "movieId": "cmxnw1mn6004x5cvj1ybqyv6a"
+        },
+        {
+          "movieId": "cmxnw17tn001g5cvjdr7yosfo"
+        },
+        {
+          "movieId": "cmxnw180x001h5cvjqvsad9hr"
+        },
+        {
+          "movieId": "cmxoizc8r002is4vjjyu1wev6"
+        },
+        {
+          "movieId": "cmxnw15do000v5cvjr2wahm3x"
+        },
+        {
+          "movieId": "cmxoiz1e60007s4vjyy9l2u7w"
+        },
+        {
+          "movieId": "cmxnw14q2000p5cvj3n0u0dcq"
+        }
+      ],
+      "durationMs": 296.8882999999996,
+      "failure": null
+    },
+    {
+      "caseId": "romance-3",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 5.694900000000416,
+      "failure": null
+    },
+    {
+      "caseId": "adventure-survival-1",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw133f000b5cvjrxm6rauv"
+        },
+        {
+          "movieId": "cmxnuyna30003c0vjyr39axe7"
+        },
+        {
+          "movieId": "cmxnw137e000c5cvjnfulwk4a"
+        },
+        {
+          "movieId": "cmxnuyn4y0000c0vjespkv4yi"
+        },
+        {
+          "movieId": "cmxnw12iy00065cvjy0hpnfh1"
+        },
+        {
+          "movieId": "cmxnw11rf00005cvjckl64uro"
+        },
+        {
+          "movieId": "cmxnw12za000a5cvjfgou32gw"
+        },
+        {
+          "movieId": "cmxoiz93g001vs4vjmbakhhy9"
+        },
+        {
+          "movieId": "cmxnw13f6000e5cvjdof0rl8s"
+        },
+        {
+          "movieId": "cmxoiz63z0018s4vjugcwo1lb"
+        }
+      ],
+      "durationMs": 282.1867000000002,
+      "failure": null
+    },
+    {
+      "caseId": "adventure-survival-1",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 4.487700000000586,
+      "failure": null
+    },
+    {
+      "caseId": "adventure-survival-2",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnuyna30003c0vjyr39axe7"
+        },
+        {
+          "movieId": "cmxnw1hcu003o5cvj6zzj431d"
+        },
+        {
+          "movieId": "cmxnw151u000s5cvjipxmcdh5"
+        },
+        {
+          "movieId": "cmxnw15hl000w5cvj8vxftqci"
+        },
+        {
+          "movieId": "cmxnw15le000x5cvj8oq9r0l9"
+        },
+        {
+          "movieId": "cmxnw1l89004l5cvjgzsanrna"
+        },
+        {
+          "movieId": "cmxoiz9fo001ys4vjbdy2eh62"
+        },
+        {
+          "movieId": "cmxnw1mje004w5cvjtqm42gwz"
+        },
+        {
+          "movieId": "cmxnw15do000v5cvjr2wahm3x"
+        },
+        {
+          "movieId": "cmxnw168h00135cvjwa12ncka"
+        }
+      ],
+      "durationMs": 282.8724000000002,
+      "failure": null
+    },
+    {
+      "caseId": "adventure-survival-2",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 5.944400000000314,
+      "failure": null
+    },
+    {
+      "caseId": "adventure-survival-3",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnuyn4y0000c0vjespkv4yi"
+        },
+        {
+          "movieId": "cmxnuyna30003c0vjyr39axe7"
+        },
+        {
+          "movieId": "cmxnw1l89004l5cvjgzsanrna"
+        },
+        {
+          "movieId": "cmxnw133f000b5cvjrxm6rauv"
+        },
+        {
+          "movieId": "cmxoiza7r0024s4vjeqmjqjtp"
+        },
+        {
+          "movieId": "cmxnw1e6p002x5cvj346yiac8"
+        },
+        {
+          "movieId": "cmxnw137e000c5cvjnfulwk4a"
+        },
+        {
+          "movieId": "cmxnw19eb001t5cvj4y0zowz9"
+        },
+        {
+          "movieId": "cmxnw1c8x002g5cvj3idj8u8h"
+        },
+        {
+          "movieId": "cmxnw13uy000i5cvj2ajiybvs"
+        }
+      ],
+      "durationMs": 233.9369000000006,
+      "failure": null
+    },
+    {
+      "caseId": "adventure-survival-3",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 5.08469999999943,
+      "failure": null
+    },
+    {
+      "caseId": "conflicting-preferences-1",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz4gs000vs4vj5yjwmxxs"
+        },
+        {
+          "movieId": "cmxnw1dug002u5cvjz29r4yq8"
+        },
+        {
+          "movieId": "cmxoiz5070010s4vj412kwqoq"
+        },
+        {
+          "movieId": "cmxnw1d2n002n5cvjkplyh3s8"
+        },
+        {
+          "movieId": "cmxnw1e2k002w5cvj13f0xcaj"
+        },
+        {
+          "movieId": "cmxnw1c4r002f5cvjeapwhxg7"
+        },
+        {
+          "movieId": "cmxoiz5rx0016s4vjbmka0van"
+        },
+        {
+          "movieId": "cmxoiz5890012s4vjo0q3il7v"
+        },
+        {
+          "movieId": "cmxoiz5js0015s4vjz74flu98"
+        },
+        {
+          "movieId": "cmxnw1d6o002o5cvjd3rcybkd"
+        }
+      ],
+      "durationMs": 258.01830000000155,
+      "failure": null
+    },
+    {
+      "caseId": "conflicting-preferences-1",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 4.54529999999977,
+      "failure": null
+    },
+    {
+      "caseId": "conflicting-preferences-2",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw13uy000i5cvj2ajiybvs"
+        },
+        {
+          "movieId": "cmxnuyna30003c0vjyr39axe7"
+        },
+        {
+          "movieId": "cmxnw11w000015cvj6ldboe8u"
+        },
+        {
+          "movieId": "cmxnw11rf00005cvjckl64uro"
+        },
+        {
+          "movieId": "cmxnw124e00035cvj6g4duw0u"
+        },
+        {
+          "movieId": "cmxnw17tn001g5cvjdr7yosfo"
+        },
+        {
+          "movieId": "cmxnw120900025cvjo4ukjwzd"
+        },
+        {
+          "movieId": "cmxnuyn4y0000c0vjespkv4yi"
+        },
+        {
+          "movieId": "cmxnw1e6p002x5cvj346yiac8"
+        },
+        {
+          "movieId": "cmxnw137e000c5cvjnfulwk4a"
+        }
+      ],
+      "durationMs": 231.11749999999847,
+      "failure": null
+    },
+    {
+      "caseId": "conflicting-preferences-2",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 4.159700000000157,
+      "failure": null
+    },
+    {
+      "caseId": "conflicting-preferences-3",
+      "strategy": "semantic",
+      "recommendations": [
+        {
+          "movieId": "cmxnw18e8001k5cvj3ks1yull"
+        },
+        {
+          "movieId": "cmxnw1mje004w5cvjtqm42gwz"
+        },
+        {
+          "movieId": "cmxnw1mn6004x5cvj1ybqyv6a"
+        },
+        {
+          "movieId": "cmxoiz5070010s4vj412kwqoq"
+        },
+        {
+          "movieId": "cmxnw17ln001e5cvj38o073xd"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        },
+        {
+          "movieId": "cmxnw14ma000o5cvj212sns3v"
+        },
+        {
+          "movieId": "cmxnw180x001h5cvjqvsad9hr"
+        },
+        {
+          "movieId": "cmxnw17tn001g5cvjdr7yosfo"
+        },
+        {
+          "movieId": "cmxnw155r000t5cvjdqn3d97w"
+        }
+      ],
+      "durationMs": 258.58259999999973,
+      "failure": null
+    },
+    {
+      "caseId": "conflicting-preferences-3",
+      "strategy": "baseline",
+      "recommendations": [
+        {
+          "movieId": "cmxoiz2ed000fs4vjty6865mh"
+        },
+        {
+          "movieId": "cmxoiz2ig000gs4vj3ibke7z0"
+        },
+        {
+          "movieId": "cmxoiz2mh000hs4vjrdoytqzo"
+        },
+        {
+          "movieId": "cmxoiz8ud001ts4vjarbnbiyo"
+        },
+        {
+          "movieId": "cmxoiz2qd000is4vj1z4plp86"
+        },
+        {
+          "movieId": "cmxnw160s00115cvj62l58keq"
+        },
+        {
+          "movieId": "cmxoiza3r0023s4vjpbhauh08"
+        },
+        {
+          "movieId": "cmxoiz2uf000js4vjqolh49yb"
+        },
+        {
+          "movieId": "cmxnw1fba00365cvjajvdmsvw"
+        },
+        {
+          "movieId": "cmxoiz8y8001us4vjw100ccqx"
+        }
+      ],
+      "durationMs": 2.5280000000002474,
+      "failure": null
+    }
+  ]
+}

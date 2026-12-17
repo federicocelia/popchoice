@@ -1,0 +1,2197 @@
+[
+  {
+    "caseId": "adventure-survival-1",
+    "recommendations": [
+      {
+        "movieId": "cmxnuyn4y0000c0vjespkv4yi",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw11rf00005cvjckl64uro",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw12iy00065cvjy0hpnfh1",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw12za000a5cvjfgou32gw",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw133f000b5cvjrxm6rauv",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw13f6000e5cvjdof0rl8s",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz63z0018s4vjugcwo1lb",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz93g001vs4vjmbakhhy9",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "adventure-survival-2",
+    "recommendations": [
+      {
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw151u000s5cvjipxmcdh5",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15do000v5cvjr2wahm3x",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15hl000w5cvj8vxftqci",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15le000x5cvj8oq9r0l9",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw168h00135cvjwa12ncka",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1hcu003o5cvj6zzj431d",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1l89004l5cvjgzsanrna",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz9fo001ys4vjbdy2eh62",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "adventure-survival-3",
+    "recommendations": [
+      {
+        "movieId": "cmxnuyn4y0000c0vjespkv4yi",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw133f000b5cvjrxm6rauv",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw13uy000i5cvj2ajiybvs",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw19eb001t5cvj4y0zowz9",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1c8x002g5cvj3idj8u8h",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1e6p002x5cvj346yiac8",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1l89004l5cvjgzsanrna",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza7r0024s4vjeqmjqjtp",
+        "relevance": 1,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "conflicting-preferences-1",
+    "recommendations": [
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw1c4r002f5cvjeapwhxg7",
+        "relevance": 0,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw1d2n002n5cvjkplyh3s8",
+        "relevance": 0,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw1d6o002o5cvjd3rcybkd",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw1dug002u5cvjz29r4yq8",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw1e2k002w5cvj13f0xcaj",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxoiz4gs000vs4vj5yjwmxxs",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxoiz5070010s4vj412kwqoq",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxoiz5890012s4vjo0q3il7v",
+        "relevance": 0,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxoiz5js0015s4vjz74flu98",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxoiz5rx0016s4vjbmka0van",
+        "relevance": 0,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "conflicting-preferences-2",
+    "recommendations": [
+      {
+        "movieId": "cmxnuyn4y0000c0vjespkv4yi",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "relevance": 2,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw11rf00005cvjckl64uro",
+        "relevance": 1,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw11w000015cvj6ldboe8u",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw120900025cvjo4ukjwzd",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw124e00035cvj6g4duw0u",
+        "relevance": 2,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "relevance": 2,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw13uy000i5cvj2ajiybvs",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw17tn001g5cvjdr7yosfo",
+        "relevance": 1,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw1e6p002x5cvj346yiac8",
+        "relevance": 0,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 0,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 1,
+        "violatesConstraint": false
+      }
+    ]
+  },
+  {
+    "caseId": "conflicting-preferences-3",
+    "recommendations": [
+      {
+        "movieId": "cmxnw14ma000o5cvj212sns3v",
+        "relevance": 2,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw155r000t5cvjdqn3d97w",
+        "relevance": 0,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw17ln001e5cvj38o073xd",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw17tn001g5cvjdr7yosfo",
+        "relevance": 0,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxnw180x001h5cvjqvsad9hr",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "relevance": 1,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "relevance": 2,
+        "violatesConstraint": false
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz5070010s4vj412kwqoq",
+        "relevance": 0,
+        "violatesConstraint": true
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "emotional-exploration-1",
+    "recommendations": [
+      {
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw11rf00005cvjckl64uro",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw124e00035cvj6g4duw0u",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw12en00055cvja1fieecw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw12iy00065cvjy0hpnfh1",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw12za000a5cvjfgou32gw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15do000v5cvjr2wahm3x",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15t2000z5cvjezffai7k",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz93g001vs4vjmbakhhy9",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "emotional-exploration-2",
+    "recommendations": [
+      {
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw11rf00005cvjckl64uro",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw124e00035cvj6g4duw0u",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw128g00045cvjcqknqd9t",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw12vc00095cvjcnl9u906",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw17tn001g5cvjdr7yosfo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1i2k003u5cvjbmt2lokr",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz93g001vs4vjmbakhhy9",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "emotional-exploration-3",
+    "recommendations": [
+      {
+        "movieId": "cmxnuyna30003c0vjyr39axe7",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw11rf00005cvjckl64uro",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw124e00035cvj6g4duw0u",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw137e000c5cvjnfulwk4a",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw14q2000p5cvj3n0u0dcq",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15do000v5cvjr2wahm3x",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15hl000w5cvj8vxftqci",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15le000x5cvj8oq9r0l9",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-horror-1",
+    "recommendations": [
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1awr00265cvjlruhj9kc",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1c4r002f5cvjeapwhxg7",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1d2n002n5cvjkplyh3s8",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dic002r5cvjyge985w4",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dqb002t5cvj1hxslc0x",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dug002u5cvjz29r4yq8",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1e2k002w5cvj13f0xcaj",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz4gs000vs4vj5yjwmxxs",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz5070010s4vj412kwqoq",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz5rx0016s4vjbmka0van",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-horror-2",
+    "recommendations": [
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1c4r002f5cvjeapwhxg7",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1d2n002n5cvjkplyh3s8",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1d6o002o5cvjd3rcybkd",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dai002p5cvjre3dyy4d",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dea002q5cvj0lw5mf0q",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dic002r5cvjyge985w4",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dmc002s5cvjtmc57ov5",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dqb002t5cvj1hxslc0x",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1e2k002w5cvj13f0xcaj",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz5070010s4vj412kwqoq",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-horror-3",
+    "recommendations": [
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1awr00265cvjlruhj9kc",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1bw8002d5cvj9qf167vi",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1c4r002f5cvjeapwhxg7",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1cm3002j5cvjfi06pbw5",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1d2n002n5cvjkplyh3s8",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dea002q5cvj0lw5mf0q",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dic002r5cvjyge985w4",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dug002u5cvjz29r4yq8",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1dyi002v5cvj2vdc3jto",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1e2k002w5cvj13f0xcaj",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-mystery-1",
+    "recommendations": [
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1awr00265cvjlruhj9kc",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1b0l00275cvjgln3zuh2",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1bw8002d5cvj9qf167vi",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1cdf002h5cvj9l6hvvuo",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1cm3002j5cvjfi06pbw5",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1d2n002n5cvjkplyh3s8",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1i2k003u5cvjbmt2lokr",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1n7e00525cvj4w090dzg",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1o4y005a5cvj189imwi9",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-mystery-2",
+    "recommendations": [
+      {
+        "movieId": "cmxnuyn8m0002c0vjnbjw8amp",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1awr00265cvjlruhj9kc",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1b0l00275cvjgln3zuh2",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1bf7002a5cvj6a1bi2sd",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1bw8002d5cvj9qf167vi",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1i2k003u5cvjbmt2lokr",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1n7e00525cvj4w090dzg",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1nfe00545cvjki7jj6fi",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1o4y005a5cvj189imwi9",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza7r0024s4vjeqmjqjtp",
+        "relevance": 1,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "psychological-mystery-3",
+    "recommendations": [
+      {
+        "movieId": "cmxnuyn8m0002c0vjnbjw8amp",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw124e00035cvj6g4duw0u",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1awr00265cvjlruhj9kc",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1bw8002d5cvj9qf167vi",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1c0s002e5cvjbm6208j5",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1cm3002j5cvjfi06pbw5",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1nbi00535cvjpy04alae",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1nfe00545cvjki7jj6fi",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1o4y005a5cvj189imwi9",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz5rx0016s4vjbmka0van",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "romance-1",
+    "recommendations": [
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw16r100175cvjig35sdpq",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1770001b5cvj9cq1lvcp",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw17ds001c5cvjfzjuxiu2",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw17hh001d5cvjns05gm90",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw17ln001e5cvj38o073xd",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw17tn001g5cvjdr7yosfo",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw180x001h5cvjqvsad9hr",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "romance-2",
+    "recommendations": [
+      {
+        "movieId": "cmxnw15do000v5cvjr2wahm3x",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw16r100175cvjig35sdpq",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw17ds001c5cvjfzjuxiu2",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw17ln001e5cvj38o073xd",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw17tn001g5cvjdr7yosfo",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1i2k003u5cvjbmt2lokr",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1lta004q5cvjzlwmxe2r",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "romance-3",
+    "recommendations": [
+      {
+        "movieId": "cmxnw14q2000p5cvj3n0u0dcq",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15do000v5cvjr2wahm3x",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw17tn001g5cvjdr7yosfo",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw180x001h5cvjqvsad9hr",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1lta004q5cvjzlwmxe2r",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz1e60007s4vjyy9l2u7w",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoizc8r002is4vjjyu1wev6",
+        "relevance": 2,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "uplifting-1",
+    "recommendations": [
+      {
+        "movieId": "cmxnw15do000v5cvjr2wahm3x",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15hl000w5cvj8vxftqci",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15le000x5cvj8oq9r0l9",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18mg001m5cvja0maj9qr",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18us001o5cvj111ereyo",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz6ol001cs4vjxhlmqv5f",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz78z001hs4vj2dt25693",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "uplifting-2",
+    "recommendations": [
+      {
+        "movieId": "cmxnw155r000t5cvjdqn3d97w",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15do000v5cvjr2wahm3x",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15hl000w5cvj8vxftqci",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15p3000y5cvj9n6m4i2v",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw180x001h5cvjqvsad9hr",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18ig001l5cvjmpykvurm",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1hcu003o5cvj6zzj431d",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  },
+  {
+    "caseId": "uplifting-3",
+    "recommendations": [
+      {
+        "movieId": "cmxnw155r000t5cvjdqn3d97w",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw15do000v5cvjr2wahm3x",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw160s00115cvj62l58keq",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw16g500155cvjzvh0duub",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw18e8001k5cvj3ks1yull",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1fba00365cvjajvdmsvw",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1hcu003o5cvj6zzj431d",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1l49004k5cvj7huq4x58",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mje004w5cvjtqm42gwz",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxnw1mn6004x5cvj1ybqyv6a",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ed000fs4vjty6865mh",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2ig000gs4vj3ibke7z0",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2mh000hs4vjrdoytqzo",
+        "relevance": 1,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2qd000is4vj1z4plp86",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz2uf000js4vjqolh49yb",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz6ol001cs4vjxhlmqv5f",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8ud001ts4vjarbnbiyo",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz8y8001us4vjw100ccqx",
+        "relevance": 0,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiz9fo001ys4vjbdy2eh62",
+        "relevance": 2,
+        "violatesConstraint": null
+      },
+      {
+        "movieId": "cmxoiza3r0023s4vjpbhauh08",
+        "relevance": 0,
+        "violatesConstraint": null
+      }
+    ]
+  }
+]
