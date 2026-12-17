@@ -44,15 +44,6 @@ const unrestricted: HardConstraints = {
   excludedGenres: [],
 };
 
-const after2015: HardConstraints = {
-  release: {
-    operator: 'after',
-    year: 2015,
-    inclusive: false,
-  },
-  excludedGenres: [],
-};
-
 const excludeHorror: HardConstraints = {
   release: null,
   excludedGenres: ['Horror'],
@@ -93,12 +84,6 @@ function inspectSql(): SqlInspection {
     sql: statement.sql.replace(/\s+/g, ' ').trim(),
     values: statement.values,
   };
-}
-
-function expectSqlContains(fragment: string): void {
-  const { sql } = inspectSql();
-
-  expect(sql).toContain(fragment);
 }
 
 beforeEach(() => {

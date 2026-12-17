@@ -2,16 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { answerSchema, sessionResponseSchema, type Answer } from '@popchoice/contracts';
 
-// Mock the database dependency, never the service under test.
+import { FallbackCapacityError } from '../recommendations/fallback/fallback.admission.js';
+
 const db = vi.hoisted(() => ({
   transaction: vi.fn(),
   getCatalogueGenres: vi.fn(),
   sessionCreate: vi.fn(),
   sessionFindUnique: vi.fn(),
   sessionUpdateMany: vi.fn(),
-  generateQueryEmbedding: vi.fn(),
-  findSemanticMovies: vi.fn(),
-  enrichHybridCandidates: vi.fn(),
+  selectRecommendations: vi.fn(),
 }));
 
 vi.mock('../../lib/prisma.js', () => ({
@@ -22,26 +21,19 @@ vi.mock('../../lib/prisma.js', () => ({
     },
   },
 }));
+
 vi.mock('../catalogue/catalogue.genres.js', () => ({
   getCatalogueGenres: db.getCatalogueGenres,
 }));
-vi.mock('../recommendations/embeddings/query-embedding.js', () => ({
-  generateQueryEmbedding: db.generateQueryEmbedding,
-}));
 
-vi.mock('../recommendations/providers/semantic.provider.js', () => ({
-  findSemanticMovies: db.findSemanticMovies,
-}));
-vi.mock('../recommendations/hybrid/hybrid.enrichment.js', () => ({
-  enrichHybridCandidates: db.enrichHybridCandidates,
+vi.mock('../recommendations/recommendation.selector.js', () => ({
+  selectRecommendations: db.selectRecommendations,
 }));
 
 import { createSession, getSessionById, advanceSession } from './session.service.js';
 
 describe('Session service', () => {
   const SESSION_ID = 'session-123';
-
-  const SEMANTIC_RETRIEVAL_LIMIT = 50;
 
   const validAnswers: Answer = {
     favoriteMovieAndWhy: 'Interstellar because I love science fiction',
@@ -85,7 +77,7 @@ describe('Session service', () => {
         id: `recommendation-${index}`,
         movieId: selectedMovie.id,
         order: index,
-        score: 1,
+        score: 1 - index * 0.05,
         movie: selectedMovie,
       };
     });
@@ -117,22 +109,11 @@ describe('Session service', () => {
   function setupCreation(count = 10) {
     const movies = Array.from({ length: count }, (_, index) => makeMovie(index));
 
-    db.findSemanticMovies.mockResolvedValue(
-      movies.map((movie, index) => ({
-        movieId: movie.id,
+    db.selectRecommendations.mockResolvedValue(
+      movies.map((selectedMovie, index) => ({
+        movieId: selectedMovie.id,
         score: 1 - index * 0.05,
       })),
-    );
-    db.enrichHybridCandidates.mockImplementation(
-      async (matches: { movieId: string; score: number }[]) =>
-        matches.map((match) => ({
-          movieId: match.movieId,
-          year: 2020,
-          genres: ['Drama'],
-          semanticSimilarity: match.score,
-          structuredAlignment: null,
-          metadataScore: null,
-        })),
     );
 
     db.sessionCreate.mockResolvedValue(makeSession(count));
@@ -153,13 +134,14 @@ describe('Session service', () => {
   }
 
   function getCreationData() {
-    expect(db.sessionCreate).toHaveBeenCalledTimes(1);
+    expect(db.sessionCreate).toHaveBeenCalledOnce();
 
-    return db.sessionCreate.mock.calls[0]?.[0].data;
+    return db.sessionCreate.mock.calls[0][0].data;
   }
 
   beforeEach(() => {
     vi.resetAllMocks();
+
     db.getCatalogueGenres.mockResolvedValue([
       'Action',
       'Adventure',
@@ -172,197 +154,35 @@ describe('Session service', () => {
       'Thriller',
     ]);
 
-    db.generateQueryEmbedding.mockResolvedValue({
-      vector: Array.from({ length: 1536 }, () => 0.1),
-      modelId: 'openai:text-embedding-3-small:1536',
-      releasePreference: 'Any decade',
-    });
-
-    db.findSemanticMovies.mockResolvedValue([
-      { movieId: 'movie-001', score: 0.95 },
-      { movieId: 'movie-002', score: 0.88 },
+    db.selectRecommendations.mockResolvedValue([
+      {
+        movieId: 'movie-001',
+        score: 0.95,
+      },
     ]);
-    db.enrichHybridCandidates.mockImplementation(
-      async (matches: { movieId: string; score: number }[]) =>
-        matches.map((match) => ({
-          movieId: match.movieId,
-          year: 2020,
-          genres: ['Drama'],
-          semanticSimilarity: match.score,
-          structuredAlignment: null,
-          metadataScore: null,
-        })),
-    );
 
-    db.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
-      return callback({
+    db.sessionCreate.mockResolvedValue(makeSession(1));
+
+    db.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
+      callback({
         recommendationSession: {
           create: db.sessionCreate,
           findUnique: db.sessionFindUnique,
           updateMany: db.sessionUpdateMany,
         },
-      });
-    });
+      }),
+    );
   });
 
-  // ==================================================
-  // 1. SESSION CREATION
-  // ==================================================
-
   describe('createSession', () => {
-    describe('Hard eligibility integration', () => {
-      it('loads the maintained catalogue vocabulary once', async () => {
-        setupCreation(3);
-
-        await createSession(validAnswers);
-
-        expect(db.getCatalogueGenres).toHaveBeenCalledOnce();
-
-        expect(db.findSemanticMovies).toHaveBeenCalledOnce();
-      });
-
-      it('passes explicit release requirements to semantic retrieval', async () => {
-        setupCreation(3);
-
-        await createSession({
-          ...validAnswers,
-          releasePreference: 'After 2015',
-        });
-
-        expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
-          expect.any(Object),
-          SEMANTIC_RETRIEVAL_LIMIT,
-          {
-            release: {
-              operator: 'after',
-              year: 2015,
-              inclusive: false,
-            },
-            excludedGenres: [],
-          },
-        );
-      });
-
-      it('passes explicit genre exclusions to semantic retrieval', async () => {
-        setupCreation(3);
-
-        await createSession({
-          ...validAnswers,
-          moodPreference: 'Something mysterious. No Horror movies.',
-        });
-
-        expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
-          expect.any(Object),
-          SEMANTIC_RETRIEVAL_LIMIT,
-          {
-            release: null,
-            excludedGenres: ['Horror'],
-          },
-        );
-      });
-
-      it('combines release requirements and genre exclusions', async () => {
-        setupCreation(3);
-
-        await createSession({
-          ...validAnswers,
-          releasePreference: 'After 2015',
-          moodPreference: 'No Horror movies.',
-        });
-
-        expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
-          expect.any(Object),
-          SEMANTIC_RETRIEVAL_LIMIT,
-          {
-            release: {
-              operator: 'after',
-              year: 2015,
-              inclusive: false,
-            },
-            excludedGenres: ['Horror'],
-          },
-        );
-      });
-
-      it('does not invent hard constraints from ambiguous preferences', async () => {
-        setupCreation(3);
-
-        await createSession({
-          ...validAnswers,
-          releasePreference: 'Something recent',
-          moodPreference: 'Something exciting and mysterious.',
-        });
-
-        expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
-          expect.any(Object),
-          SEMANTIC_RETRIEVAL_LIMIT,
-          {
-            release: null,
-            excludedGenres: [],
-          },
-        );
-      });
-
-      it('preserves current exclusions despite historical enjoyment', async () => {
-        setupCreation(3);
-
-        await createSession({
-          favoriteMovieAndWhy: 'I love Horror movies because of their psychological tension.',
-          releasePreference: 'Any release year',
-          moodPreference: 'No Horror movies tonight.',
-        });
-
-        expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
-          expect.any(Object),
-          SEMANTIC_RETRIEVAL_LIMIT,
-          {
-            release: null,
-            excludedGenres: ['Horror'],
-          },
-        );
-      });
-
-      it('does not persist a session when vocabulary retrieval fails', async () => {
-        const error = new Error('Catalogue vocabulary unavailable');
-
-        db.getCatalogueGenres.mockRejectedValue(error);
-
-        await expect(createSession(validAnswers)).rejects.toBe(error);
-
-        expect(db.generateQueryEmbedding).not.toHaveBeenCalled();
-        expect(db.findSemanticMovies).not.toHaveBeenCalled();
-        expect(db.transaction).not.toHaveBeenCalled();
-        expect(db.sessionCreate).not.toHaveBeenCalled();
-      });
-
-      it('does not reload catalogue vocabulary during session recovery', async () => {
-        setupRecovery(3);
-
-        await getSessionById(SESSION_ID);
-
-        expect(db.getCatalogueGenres).not.toHaveBeenCalled();
-        expect(db.generateQueryEmbedding).not.toHaveBeenCalled();
-        expect(db.findSemanticMovies).not.toHaveBeenCalled();
-      });
-
-      it('does not reload catalogue vocabulary during advancement', async () => {
-        setupAdvancement(3);
-
-        await advanceSession(SESSION_ID);
-
-        expect(db.getCatalogueGenres).not.toHaveBeenCalled();
-        expect(db.generateQueryEmbedding).not.toHaveBeenCalled();
-        expect(db.findSemanticMovies).not.toHaveBeenCalled();
-      });
-    });
-    describe('Input validation', () => {
+    describe('Questionnaire validation', () => {
       it('accepts valid questionnaire answers', async () => {
         setupCreation(1);
 
         const result = await createSession(validAnswers);
 
         expect(result.status).toBe('created');
-        expect(db.sessionCreate).toHaveBeenCalledTimes(1);
+        expect(db.sessionCreate).toHaveBeenCalledOnce();
       });
 
       it.each([
@@ -371,7 +191,7 @@ describe('Session service', () => {
         ['empty mood preference', 'moodPreference', ''],
         ['whitespace-only answer', 'moodPreference', '   '],
       ] as const)(
-        'rejects %s before accessing the database',
+        'rejects %s before accessing dependencies',
         async (_description, field, value) => {
           const invalidAnswers = {
             ...validAnswers,
@@ -380,6 +200,8 @@ describe('Session service', () => {
 
           await expect(createSession(invalidAnswers)).rejects.toThrow();
 
+          expect(db.getCatalogueGenres).not.toHaveBeenCalled();
+          expect(db.selectRecommendations).not.toHaveBeenCalled();
           expect(db.transaction).not.toHaveBeenCalled();
           expect(db.sessionCreate).not.toHaveBeenCalled();
         },
@@ -397,6 +219,7 @@ describe('Session service', () => {
 
         await expect(createSession(invalidAnswers)).rejects.toThrow();
 
+        expect(db.selectRecommendations).not.toHaveBeenCalled();
         expect(db.transaction).not.toHaveBeenCalled();
       });
 
@@ -408,10 +231,11 @@ describe('Session service', () => {
 
         await expect(createSession(invalidAnswers)).rejects.toThrow();
 
+        expect(db.selectRecommendations).not.toHaveBeenCalled();
         expect(db.transaction).not.toHaveBeenCalled();
       });
 
-      it('normalizes whitespace before persistence', async () => {
+      it('normalizes whitespace before selection and persistence', async () => {
         setupCreation(1);
 
         await createSession({
@@ -420,11 +244,15 @@ describe('Session service', () => {
           moodPreference: '  Exciting  ',
         });
 
-        expect(getCreationData().answers.create).toEqual({
+        const normalized = {
           favoriteMovieAndWhy: 'Interstellar',
           releasePreference: 'Recent',
           moodPreference: 'Exciting',
-        });
+        };
+
+        expect(db.selectRecommendations).toHaveBeenCalledWith(normalized, expect.any(Object));
+
+        expect(getCreationData().answers.create).toEqual(normalized);
       });
 
       it('uses the shared answer validation contract', async () => {
@@ -436,72 +264,217 @@ describe('Session service', () => {
 
         expect(getCreationData().answers.create).toEqual(parsed);
       });
+    });
 
-      it('does not create a session when query embedding fails', async () => {
-        const error = new Error('Embedding provider unavailable');
-
-        db.generateQueryEmbedding.mockRejectedValue(error);
-
-        await expect(createSession(validAnswers)).rejects.toBe(error);
-
-        expect(db.findSemanticMovies).not.toHaveBeenCalled();
-        expect(db.transaction).not.toHaveBeenCalled();
-      });
-
-      it('generates exactly one query embedding before persistence', async () => {
+    describe('Hard eligibility integration', () => {
+      it('loads catalogue vocabulary exactly once', async () => {
         setupCreation(3);
 
         await createSession(validAnswers);
 
-        expect(db.generateQueryEmbedding).toHaveBeenCalledOnce();
-        expect(db.findSemanticMovies).toHaveBeenCalledOnce();
-        expect(db.transaction).toHaveBeenCalledOnce();
+        expect(db.getCatalogueGenres).toHaveBeenCalledOnce();
+        expect(db.selectRecommendations).toHaveBeenCalledOnce();
+      });
+
+      it('passes explicit release constraints to the selector', async () => {
+        setupCreation(3);
+
+        const answers = {
+          ...validAnswers,
+          releasePreference: 'After 2015',
+        };
+
+        await createSession(answers);
+
+        expect(db.selectRecommendations).toHaveBeenCalledExactlyOnceWith(answers, {
+          release: {
+            operator: 'after',
+            year: 2015,
+            inclusive: false,
+          },
+          excludedGenres: [],
+        });
+      });
+
+      it('passes genre exclusions to the selector', async () => {
+        setupCreation(3);
+
+        const answers = {
+          ...validAnswers,
+          moodPreference: 'Something mysterious. No Horror movies.',
+        };
+
+        await createSession(answers);
+
+        expect(db.selectRecommendations).toHaveBeenCalledExactlyOnceWith(answers, {
+          release: null,
+          excludedGenres: ['Horror'],
+        });
+      });
+
+      it('combines release requirements and genre exclusions', async () => {
+        setupCreation(3);
+
+        const answers = {
+          ...validAnswers,
+          releasePreference: 'After 2015',
+          moodPreference: 'No Horror movies.',
+        };
+
+        await createSession(answers);
+
+        expect(db.selectRecommendations).toHaveBeenCalledExactlyOnceWith(answers, {
+          release: {
+            operator: 'after',
+            year: 2015,
+            inclusive: false,
+          },
+          excludedGenres: ['Horror'],
+        });
+      });
+
+      it('does not invent constraints from ambiguous preferences', async () => {
+        setupCreation(3);
+
+        const answers = {
+          ...validAnswers,
+          releasePreference: 'Something recent',
+          moodPreference: 'Something exciting and mysterious.',
+        };
+
+        await createSession(answers);
+
+        expect(db.selectRecommendations).toHaveBeenCalledExactlyOnceWith(answers, {
+          release: null,
+          excludedGenres: [],
+        });
+      });
+
+      it('preserves current exclusions despite historical enjoyment', async () => {
+        setupCreation(3);
+
+        const answers = {
+          favoriteMovieAndWhy: 'I love Horror movies because of their psychological tension.',
+          releasePreference: 'Any release year',
+          moodPreference: 'No Horror movies tonight.',
+        };
+
+        await createSession(answers);
+
+        expect(db.selectRecommendations).toHaveBeenCalledExactlyOnceWith(answers, {
+          release: null,
+          excludedGenres: ['Horror'],
+        });
+      });
+
+      it('does not persist when catalogue vocabulary retrieval fails', async () => {
+        const error = new Error('Catalogue vocabulary unavailable');
+
+        db.getCatalogueGenres.mockRejectedValue(error);
+
+        await expect(createSession(validAnswers)).rejects.toBe(error);
+
+        expect(db.selectRecommendations).not.toHaveBeenCalled();
+        expect(db.transaction).not.toHaveBeenCalled();
+        expect(db.sessionCreate).not.toHaveBeenCalled();
+      });
+    });
+    describe('Recommendation selection failures', () => {
+      it('does not persist when the selector rejects an invalid queue', async () => {
+        const error = new Error('Invalid recommendation queue');
+
+        db.selectRecommendations.mockRejectedValue(error);
+
+        await expect(createSession(validAnswers)).rejects.toBe(error);
+
+        expect(db.selectRecommendations).toHaveBeenCalledOnce();
+        expect(db.transaction).not.toHaveBeenCalled();
+        expect(db.sessionCreate).not.toHaveBeenCalled();
+      });
+
+      it('does not persist when fallback capacity is exhausted', async () => {
+        const error = new FallbackCapacityError();
+
+        db.selectRecommendations.mockRejectedValue(error);
+
+        await expect(createSession(validAnswers)).rejects.toBe(error);
+
+        expect(db.transaction).not.toHaveBeenCalled();
+        expect(db.sessionCreate).not.toHaveBeenCalled();
+      });
+
+      it('propagates non-recoverable provider failures unchanged', async () => {
+        const error = new Error('Invalid embedding configuration');
+
+        db.selectRecommendations.mockRejectedValue(error);
+
+        await expect(createSession(validAnswers)).rejects.toBe(error);
+
+        expect(db.transaction).not.toHaveBeenCalled();
+        expect(db.sessionCreate).not.toHaveBeenCalled();
+      });
+
+      it('does not retry recommendation selection after failure', async () => {
+        const error = new Error('Recommendation selection failed');
+
+        db.selectRecommendations.mockRejectedValue(error);
+
+        await expect(createSession(validAnswers)).rejects.toBe(error);
+
+        expect(db.selectRecommendations).toHaveBeenCalledOnce();
+        expect(db.transaction).not.toHaveBeenCalled();
+      });
+
+      it('does not persist when recommendation retrieval fails', async () => {
+        const error = new Error('PostgreSQL unavailable');
+
+        db.selectRecommendations.mockRejectedValue(error);
+
+        await expect(createSession(validAnswers)).rejects.toBe(error);
+
+        expect(db.transaction).not.toHaveBeenCalled();
+        expect(db.sessionCreate).not.toHaveBeenCalled();
       });
     });
 
     describe('Database transaction', () => {
-      it('creates a session inside one transaction after semantic retrieval', async () => {
+      it('creates the session in exactly one transaction', async () => {
         setupCreation(3);
 
         await createSession(validAnswers);
 
-        expect(db.generateQueryEmbedding).toHaveBeenCalledExactlyOnceWith(validAnswers);
-
-        expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
-          expect.objectContaining({
-            modelId: 'openai:text-embedding-3-small:1536',
-          }),
-          SEMANTIC_RETRIEVAL_LIMIT,
-          {
-            release: null,
-            excludedGenres: [],
-          },
-        );
-
+        expect(db.selectRecommendations).toHaveBeenCalledOnce();
         expect(db.transaction).toHaveBeenCalledOnce();
         expect(db.sessionCreate).toHaveBeenCalledOnce();
       });
 
-      it('requests 50 semantic candidates before hybrid ranking', async () => {
-        setupCreation();
+      it('finishes recommendation selection before opening the transaction', async () => {
+        setupCreation(3);
+
+        const executionOrder: string[] = [];
+
+        db.selectRecommendations.mockImplementation(async () => {
+          executionOrder.push('selection');
+
+          return [{ movieId: 'movie-001', score: 0.9 }];
+        });
+
+        db.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
+          executionOrder.push('transaction');
+
+          return callback({
+            recommendationSession: {
+              create: db.sessionCreate,
+            },
+          });
+        });
 
         await createSession(validAnswers);
 
-        expect(db.generateQueryEmbedding).toHaveBeenCalledExactlyOnceWith(validAnswers);
-
-        expect(db.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
-          expect.objectContaining({
-            modelId: 'openai:text-embedding-3-small:1536',
-          }),
-          SEMANTIC_RETRIEVAL_LIMIT,
-          {
-            release: null,
-            excludedGenres: [],
-          },
-        );
+        expect(executionOrder).toEqual(['selection', 'transaction']);
       });
 
-      it('persists all validated questionnaire answers', async () => {
+      it('persists validated questionnaire answers', async () => {
         setupCreation(2);
 
         await createSession(validAnswers);
@@ -529,150 +502,34 @@ describe('Session service', () => {
           }),
         );
       });
-    });
 
-    describe('Hybrid ranking integration', () => {
-      it('enriches semantic candidates exactly once', async () => {
-        setupCreation(3);
+      it('propagates session creation failures unchanged', async () => {
+        const error = new Error('Session creation failed');
 
-        await createSession(validAnswers);
-
-        expect(db.enrichHybridCandidates).toHaveBeenCalledExactlyOnceWith(
-          expect.arrayContaining([
-            expect.objectContaining({
-              movieId: 'movie-001',
-            }),
-          ]),
-        );
-      });
-
-      it('persists hybrid ranking rather than raw semantic order', async () => {
-        db.findSemanticMovies.mockResolvedValue([
-          { movieId: 'movie-a', score: 0.9 },
-          { movieId: 'movie-b', score: 0.8 },
-        ]);
-
-        db.enrichHybridCandidates.mockResolvedValue([
-          {
-            movieId: 'movie-a',
-            year: 2020,
-            genres: ['Drama'],
-            semanticSimilarity: 0.9,
-            structuredAlignment: 0,
-            metadataScore: 0.5,
-          },
-          {
-            movieId: 'movie-b',
-            year: 2020,
-            genres: ['Drama'],
-            semanticSimilarity: 0.8,
-            structuredAlignment: 1,
-            metadataScore: 0.5,
-          },
-        ]);
-
-        db.sessionCreate.mockResolvedValue(makeSession(2));
-
-        await createSession(validAnswers);
-
-        const recommendations = getCreationData().recommendations.create;
-
-        expect(recommendations.map((item: { movieId: string }) => item.movieId)).toEqual([
-          'movie-b',
-          'movie-a',
-        ]);
-
-        expect(recommendations[0].score).toBeGreaterThan(recommendations[1].score);
-      });
-
-      it('persists duplicate semantic IDs only once', async () => {
-        db.findSemanticMovies.mockResolvedValue([
-          { movieId: 'movie-a', score: 0.7 },
-          { movieId: 'movie-a', score: 0.9 },
-        ]);
-
-        db.sessionCreate.mockResolvedValue(makeSession(1));
-
-        await createSession(validAnswers);
-
-        const recommendations = getCreationData().recommendations.create;
-
-        expect(recommendations).toHaveLength(1);
-        expect(recommendations[0].movieId).toBe('movie-a');
-        expect(recommendations[0].score).toBeCloseTo(0.95);
-      });
-
-      it('does not persist candidates violating hard constraints', async () => {
-        db.findSemanticMovies.mockResolvedValue([
-          { movieId: 'eligible', score: 0.7 },
-          { movieId: 'excluded', score: 1 },
-        ]);
-
-        db.enrichHybridCandidates.mockResolvedValue([
-          {
-            movieId: 'eligible',
-            year: 2020,
-            genres: ['Drama'],
-            semanticSimilarity: 0.7,
-            structuredAlignment: null,
-            metadataScore: null,
-          },
-          {
-            movieId: 'excluded',
-            year: 2020,
-            genres: ['Horror'],
-            semanticSimilarity: 1,
-            structuredAlignment: null,
-            metadataScore: null,
-          },
-        ]);
-
-        db.sessionCreate.mockResolvedValue(makeSession(1));
-
-        await createSession({
-          ...validAnswers,
-          moodPreference: 'No Horror movies.',
-        });
-
-        expect(getCreationData().recommendations.create).toEqual([
-          {
-            movieId: 'eligible',
-            order: 0,
-            score: expect.closeTo(0.85),
-          },
-        ]);
-      });
-
-      it('does not persist a session when enrichment fails', async () => {
-        const error = new Error('Candidate enrichment failed');
-
-        db.enrichHybridCandidates.mockRejectedValue(error);
+        db.sessionCreate.mockRejectedValue(error);
 
         await expect(createSession(validAnswers)).rejects.toBe(error);
 
-        expect(db.transaction).not.toHaveBeenCalled();
+        expect(db.transaction).toHaveBeenCalledOnce();
+        expect(db.sessionCreate).toHaveBeenCalledOnce();
+        expect(db.selectRecommendations).toHaveBeenCalledOnce();
+      });
+
+      it('propagates transaction failures without retrying selection', async () => {
+        const error = new Error('Transaction unavailable');
+
+        db.transaction.mockRejectedValue(error);
+
+        await expect(createSession(validAnswers)).rejects.toBe(error);
+
+        expect(db.selectRecommendations).toHaveBeenCalledOnce();
+        expect(db.transaction).toHaveBeenCalledOnce();
         expect(db.sessionCreate).not.toHaveBeenCalled();
-      });
-
-      it('does not enrich or rerank during recovery', async () => {
-        setupRecovery(3);
-
-        await getSessionById(SESSION_ID);
-
-        expect(db.enrichHybridCandidates).not.toHaveBeenCalled();
-      });
-
-      it('does not enrich or rerank during advancement', async () => {
-        setupAdvancement(3);
-
-        await advanceSession(SESSION_ID);
-
-        expect(db.enrichHybridCandidates).not.toHaveBeenCalled();
       });
     });
 
-    describe('Queue persistence', () => {
-      it('persists exactly 10 recommendations', async () => {
+    describe('Recommendation queue persistence', () => {
+      it('persists exactly ten recommendations', async () => {
         const movies = setupCreation(10);
 
         await createSession(validAnswers);
@@ -681,7 +538,6 @@ describe('Session service', () => {
 
         expect(recommendations).toHaveLength(10);
 
-        // Verify movie identities and queue positions exactly.
         expect(
           recommendations.map((item: { movieId: string; order: number }) => ({
             movieId: item.movieId,
@@ -693,13 +549,6 @@ describe('Session service', () => {
             order: index,
           })),
         );
-
-        // Verify every normalized hybrid score independently.
-        for (let index = 0; index < movies.length; index++) {
-          const expectedScore = (2 - index * 0.05) / 2;
-
-          expect(recommendations[index].score).toBeCloseTo(expectedScore, 12);
-        }
       });
 
       it('assigns sequential positions starting at zero', async () => {
@@ -714,19 +563,23 @@ describe('Session service', () => {
         ]);
       });
 
-      it('persists the correct movie IDs', async () => {
-        const movies = setupCreation(5);
+      it('preserves recommendation scores and order', async () => {
+        setupCreation(5);
 
         await createSession(validAnswers);
 
         const recommendations = getCreationData().recommendations.create;
 
-        expect(recommendations.map((item: { movieId: string }) => item.movieId)).toEqual(
-          movies.map((item) => item.id),
+        expect(recommendations).toEqual(
+          Array.from({ length: 5 }, (_, index) => ({
+            movieId: makeMovie(index).id,
+            order: index,
+            score: 1 - index * 0.05,
+          })),
         );
       });
 
-      it('does not create duplicate recommendations', async () => {
+      it('does not create duplicate recommendations from valid selection', async () => {
         setupCreation(10);
 
         await createSession(validAnswers);
@@ -738,52 +591,30 @@ describe('Session service', () => {
         expect(new Set(ids).size).toBe(ids.length);
       });
 
-      it('persists normalized hybrid scores in recommendation order', async () => {
-        setupCreation(5);
-
-        await createSession(validAnswers);
-
-        const recommendations = getCreationData().recommendations.create;
-
-        expect(recommendations).toHaveLength(5);
-
-        for (let index = 0; index < 5; index++) {
-          const recommendation = recommendations[index];
-
-          expect(recommendation.movieId).toBe(makeMovie(index).id);
-          expect(recommendation.order).toBe(index);
-
-          const rawSimilarity = 1 - index * 0.05;
-          const expectedScore = (rawSimilarity + 1) / 2;
-
-          expect(recommendation.score).toBeCloseTo(expectedScore, 12);
-
-          expect(recommendation.score).toBeGreaterThanOrEqual(0);
-          expect(recommendation.score).toBeLessThanOrEqual(1);
-
-          if (index > 0) {
-            expect(recommendations[index - 1].score).toBeGreaterThanOrEqual(recommendation.score);
-          }
-        }
-      });
-
-      it('supports catalogues smaller than the queue limit', async () => {
+      it('supports queues smaller than ten recommendations', async () => {
         setupCreation(3);
 
         const result = await createSession(validAnswers);
 
         expect(getCreationData().recommendations.create).toHaveLength(3);
-
         expect(result.hasNext).toBe(true);
       });
 
-      it('does not create recommendations for an empty catalogue', async () => {
+      it('supports a single recommendation', async () => {
+        setupCreation(1);
+
+        const result = await createSession(validAnswers);
+
+        expect(getCreationData().recommendations.create).toHaveLength(1);
+        expect(result.hasNext).toBe(false);
+      });
+
+      it('supports an empty recommendation queue', async () => {
         setupCreation(0);
 
         const result = await createSession(validAnswers);
 
         expect(getCreationData().recommendations.create).toEqual([]);
-
         expect(result.recommendation).toBeNull();
         expect(result.hasNext).toBe(false);
       });
@@ -811,25 +642,9 @@ describe('Session service', () => {
         expect(sessionResponseSchema.safeParse(result).success).toBe(true);
       });
 
-      it('returns hasNext false for a single recommendation', async () => {
+      it('does not expose internal movie database fields', async () => {
         setupCreation(1);
 
-        const result = await createSession(validAnswers);
-
-        expect(result.recommendation).toEqual(expectedRecommendation(0));
-
-        expect(result.hasNext).toBe(false);
-      });
-
-      it('returns hasNext true when another recommendation exists', async () => {
-        setupCreation(2);
-
-        const result = await createSession(validAnswers);
-
-        expect(result.hasNext).toBe(true);
-      });
-
-      it('does not expose internal movie database fields', async () => {
         db.sessionCreate.mockResolvedValue({
           id: SESSION_ID,
           recommendations: [
@@ -849,50 +664,12 @@ describe('Session service', () => {
         });
 
         expect(result.recommendation?.movie).not.toHaveProperty('certificate');
-
         expect(result.recommendation?.movie).not.toHaveProperty('runtime');
-
         expect(result.recommendation?.movie).not.toHaveProperty('rating');
-
         expect(result.recommendation?.movie).not.toHaveProperty('createdAt');
       });
     });
-
-    describe('Database failures', () => {
-      it('propagates semantic retrieval failures before opening a transaction', async () => {
-        const error = new Error('Semantic retrieval failed');
-
-        db.findSemanticMovies.mockRejectedValue(error);
-
-        await expect(createSession(validAnswers)).rejects.toBe(error);
-
-        expect(db.transaction).not.toHaveBeenCalled();
-        expect(db.sessionCreate).not.toHaveBeenCalled();
-      });
-
-      it('propagates session creation failures', async () => {
-        const error = new Error('Session creation failed');
-
-        db.sessionCreate.mockRejectedValue(error);
-
-        await expect(createSession(validAnswers)).rejects.toBe(error);
-      });
-
-      it('propagates transaction failures', async () => {
-        const error = new Error('Transaction unavailable');
-
-        db.transaction.mockRejectedValue(error);
-
-        await expect(createSession(validAnswers)).rejects.toBe(error);
-
-        expect(db.sessionCreate).not.toHaveBeenCalled();
-      });
-    });
   });
-
-  // ==================================================
-  // 2. SESSION RECOVERY
-  // ==================================================
 
   describe('getSessionById', () => {
     describe('Database lookup', () => {
@@ -901,9 +678,7 @@ describe('Session service', () => {
 
         await getSessionById(SESSION_ID);
 
-        expect(db.sessionFindUnique).toHaveBeenCalledTimes(1);
-
-        expect(db.sessionFindUnique).toHaveBeenCalledWith({
+        expect(db.sessionFindUnique).toHaveBeenCalledExactlyOnceWith({
           where: {
             id: SESSION_ID,
           },
@@ -923,16 +698,17 @@ describe('Session service', () => {
       it('returns null for a nonexistent session', async () => {
         db.sessionFindUnique.mockResolvedValue(null);
 
-        const result = await getSessionById(SESSION_ID);
-
-        expect(result).toBeNull();
+        await expect(getSessionById(SESSION_ID)).resolves.toBeNull();
       });
-      it('does not generate embeddings during session recovery', async () => {
+
+      it('does not invoke recommendation selection during recovery', async () => {
         setupRecovery();
 
         await getSessionById(SESSION_ID);
 
-        expect(db.generateQueryEmbedding).not.toHaveBeenCalled();
+        expect(db.selectRecommendations).not.toHaveBeenCalled();
+        expect(db.getCatalogueGenres).not.toHaveBeenCalled();
+        expect(db.transaction).not.toHaveBeenCalled();
       });
     });
 
@@ -956,7 +732,6 @@ describe('Session service', () => {
         const result = await getSessionById(SESSION_ID);
 
         expect(result?.recommendation).toEqual(expectedRecommendation(4));
-
         expect(result?.hasNext).toBe(true);
       });
 
@@ -966,7 +741,6 @@ describe('Session service', () => {
         const result = await getSessionById(SESSION_ID);
 
         expect(result?.recommendation).toEqual(expectedRecommendation(9));
-
         expect(result?.hasNext).toBe(false);
       });
 
@@ -999,7 +773,6 @@ describe('Session service', () => {
         const second = await getSessionById(SESSION_ID);
 
         expect(first).toEqual(second);
-
         expect(db.sessionFindUnique).toHaveBeenCalledTimes(2);
         expect(db.sessionUpdateMany).not.toHaveBeenCalled();
       });
@@ -1022,20 +795,14 @@ describe('Session service', () => {
       });
     });
 
-    describe('Database failures', () => {
-      it('propagates recovery failures', async () => {
-        const error = new Error('Session lookup failed');
+    it('propagates recovery database failures', async () => {
+      const error = new Error('Session lookup failed');
 
-        db.sessionFindUnique.mockRejectedValue(error);
+      db.sessionFindUnique.mockRejectedValue(error);
 
-        await expect(getSessionById(SESSION_ID)).rejects.toBe(error);
-      });
+      await expect(getSessionById(SESSION_ID)).rejects.toBe(error);
     });
   });
-
-  // ==================================================
-  // 3. QUEUE ADVANCEMENT
-  // ==================================================
 
   describe('advanceSession', () => {
     describe('Session lookup', () => {
@@ -1044,7 +811,7 @@ describe('Session service', () => {
 
         await advanceSession(SESSION_ID);
 
-        expect(db.transaction).toHaveBeenCalledTimes(1);
+        expect(db.transaction).toHaveBeenCalledOnce();
       });
 
       it('loads the requested session and ordered recommendations', async () => {
@@ -1080,6 +847,15 @@ describe('Session service', () => {
 
         expect(db.sessionUpdateMany).not.toHaveBeenCalled();
       });
+
+      it('does not invoke recommendation selection during advancement', async () => {
+        setupAdvancement();
+
+        await advanceSession(SESSION_ID);
+
+        expect(db.selectRecommendations).not.toHaveBeenCalled();
+        expect(db.getCatalogueGenres).not.toHaveBeenCalled();
+      });
     });
 
     describe('Successful advancement', () => {
@@ -1099,14 +875,12 @@ describe('Session service', () => {
         });
       });
 
-      it('updates the position using optimistic concurrency control', async () => {
+      it('updates position using optimistic concurrency control', async () => {
         setupAdvancement(10, 3);
 
         await advanceSession(SESSION_ID);
 
-        expect(db.sessionUpdateMany).toHaveBeenCalledTimes(1);
-
-        expect(db.sessionUpdateMany).toHaveBeenCalledWith({
+        expect(db.sessionUpdateMany).toHaveBeenCalledExactlyOnceWith({
           where: {
             id: SESSION_ID,
             currentPosition: 3,
@@ -1156,11 +930,9 @@ describe('Session service', () => {
 
         expect(result.status).toBe('success');
 
-        if (result.status !== 'success') {
-          throw new Error('Expected successful advancement');
+        if (result.status === 'success') {
+          expect(sessionResponseSchema.safeParse(result.data).success).toBe(true);
         }
-
-        expect(sessionResponseSchema.safeParse(result.data).success).toBe(true);
       });
 
       it('does not expose internal movie database fields', async () => {
@@ -1170,24 +942,14 @@ describe('Session service', () => {
 
         expect(result.status).toBe('success');
 
-        if (result.status !== 'success') {
-          throw new Error('Expected successful advancement');
+        if (result.status === 'success') {
+          const returnedMovie = result.data.recommendation?.movie;
+
+          expect(returnedMovie).not.toHaveProperty('certificate');
+          expect(returnedMovie).not.toHaveProperty('rating');
+          expect(returnedMovie).not.toHaveProperty('runtime');
+          expect(returnedMovie).not.toHaveProperty('createdAt');
         }
-
-        expect(result.data.recommendation?.movie).not.toHaveProperty('certificate');
-
-        expect(result.data.recommendation?.movie).not.toHaveProperty('rating');
-
-        expect(result.data.recommendation?.movie).not.toHaveProperty('runtime');
-
-        expect(result.data.recommendation?.movie).not.toHaveProperty('createdAt');
-      });
-      it('does not generate embeddings during queue advancement', async () => {
-        setupAdvancement();
-
-        await advanceSession(SESSION_ID);
-
-        expect(db.generateQueryEmbedding).not.toHaveBeenCalled();
       });
     });
 
@@ -1216,7 +978,7 @@ describe('Session service', () => {
         expect(db.sessionUpdateMany).not.toHaveBeenCalled();
       });
 
-      it('returns queue_exhausted for a single recommendation at position zero', async () => {
+      it('returns queue_exhausted for a single recommendation', async () => {
         setupAdvancement(1, 0);
 
         const result = await advanceSession(SESSION_ID);
@@ -1239,7 +1001,7 @@ describe('Session service', () => {
           status: 'conflict',
         });
 
-        expect(db.sessionUpdateMany).toHaveBeenCalledTimes(1);
+        expect(db.sessionUpdateMany).toHaveBeenCalledOnce();
       });
 
       it('does not return a recommendation after a conflict', async () => {
@@ -1298,6 +1060,8 @@ describe('Session service', () => {
         db.transaction.mockRejectedValue(error);
 
         await expect(advanceSession(SESSION_ID)).rejects.toBe(error);
+
+        expect(db.sessionUpdateMany).not.toHaveBeenCalled();
       });
     });
   });

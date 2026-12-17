@@ -4,15 +4,8 @@ import { prisma } from '../../lib/prisma.js';
 
 import { getCatalogueGenres } from '../catalogue/catalogue.genres.js';
 
-import { generateQueryEmbedding } from '../recommendations/embeddings/query-embedding.js';
-
-import { findSemanticMovies } from '../recommendations/providers/semantic.provider.js';
 import { extractConstraints } from '../recommendations/semantic/constraints.js';
-
-import { enrichHybridCandidates } from '../recommendations/hybrid/hybrid.enrichment.js';
-import { rankHybridCandidates } from '../recommendations/hybrid/hybrid.ranking.js';
-
-const RECOMMENDATION_QUEUE_LIMIT = 10;
+import { selectRecommendations } from '../recommendations/recommendation.selector.js';
 
 type AdvanceSessionResult =
   | {
@@ -40,25 +33,15 @@ export async function createSession(answers: Answer): Promise<SessionResponseDto
   // 3. Extract supported explicit constraints.
   const constraints = extractConstraints(validatedAnswers, availableGenres);
 
-  // 4. Generate the semantic query embedding once.
-  // Keep external work outside the transaction.
-  const queryEmbedding = await generateQueryEmbedding(validatedAnswers);
+  // 4. Select recommendations using the validated semantic-first
+  // pipeline and controlled baseline fallback.
+  //
+  // All provider work finishes before session persistence.
+  // Invalid recommendation queues must reject before Prisma
+  // starts a transaction.
+  const rankedMovies = await selectRecommendations(validatedAnswers, constraints.hard);
 
-  // 5. Retrieve only eligible semantic candidates.
-  // Retrieve enough eligible semantic candidates for hybrid ranking.
-  const semanticMovies = await findSemanticMovies(queryEmbedding, 50, constraints.hard);
-
-  // Enrich candidates in one bounded database query.
-  const enrichedCandidates = await enrichHybridCandidates(semanticMovies);
-
-  // Apply eligibility again and compose normalized hybrid scores.
-  const rankedMovies = rankHybridCandidates(
-    enrichedCandidates,
-    constraints.hard,
-    RECOMMENDATION_QUEUE_LIMIT,
-  );
-
-  // 6. Persist the questionnaire and ordered recommendation queue.
+  // 5. Persist the questionnaire and ordered recommendation queue.
   const session = await prisma.$transaction(async (tx) => {
     return tx.recommendationSession.create({
       data: {

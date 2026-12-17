@@ -8,9 +8,14 @@ const mocks = vi.hoisted(() => ({
   buildSemanticIntent: vi.fn(),
 }));
 
-vi.mock('./embedding.client.js', () => ({
-  generateEmbedding: mocks.generateEmbedding,
-}));
+vi.mock('./embedding.client.js', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./embedding.client.js')>();
+
+  return {
+    ...original,
+    generateEmbedding: mocks.generateEmbedding,
+  };
+});
 
 vi.mock('./embedding.config.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./embedding.config.js')>();

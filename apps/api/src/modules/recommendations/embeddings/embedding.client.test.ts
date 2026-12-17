@@ -162,11 +162,41 @@ describe('generateEmbedding', () => {
     });
   });
 
-  it('handles provider HTTP failures', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockResponse(undefined, 429)));
+  describe('HTTP error classification', () => {
+    it.each([
+      [400, 'PROVIDER_ERROR'],
+      [401, 'AUTHENTICATION_FAILED'],
+      [403, 'AUTHENTICATION_FAILED'],
+      [404, 'PROVIDER_ERROR'],
+      [408, 'PROVIDER_ERROR'],
+      [422, 'PROVIDER_ERROR'],
+      [429, 'RATE_LIMITED'],
+      [500, 'PROVIDER_UNAVAILABLE'],
+      [502, 'PROVIDER_UNAVAILABLE'],
+      [503, 'PROVIDER_UNAVAILABLE'],
+      [504, 'PROVIDER_UNAVAILABLE'],
+    ] as const)('classifies HTTP %i as %s', async (status, expectedCode) => {
+      const fetchMock = vi.fn().mockResolvedValue(mockResponse(undefined, status));
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      await expect(generateEmbedding('Valid text', 'document', config)).rejects.toMatchObject({
+        name: 'EmbeddingClientError',
+        code: expectedCode,
+      });
+
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+  });
+  it('preserves the original network error as its cause', async () => {
+    const originalError = new Error('Network unavailable');
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(originalError));
 
     await expect(generateEmbedding('Valid text', 'document', config)).rejects.toMatchObject({
+      name: 'EmbeddingClientError',
       code: 'PROVIDER_ERROR',
+      cause: originalError,
     });
   });
 

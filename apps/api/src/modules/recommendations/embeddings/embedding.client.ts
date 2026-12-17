@@ -3,12 +3,25 @@ import { getEmbeddingConfig, validateEmbedding, type EmbeddingConfig } from './e
 const EMBEDDING_TIMEOUT_MS = 15_000;
 const MAX_EMBEDDING_INPUT_LENGTH = 4_000;
 
+const OPENAI_EMBEDDINGS_URL = 'https://api.openai.com/v1/embeddings';
+
 export type EmbeddingPurpose = 'document' | 'query';
 
 export type EmbeddingResult = {
   vector: number[];
   modelId: string;
 };
+
+export type EmbeddingClientErrorCode =
+  | 'INVALID_INPUT'
+  | 'INVALID_CONFIGURATION'
+  | 'UNSUPPORTED_PROVIDER'
+  | 'TIMEOUT'
+  | 'RATE_LIMITED'
+  | 'PROVIDER_UNAVAILABLE'
+  | 'AUTHENTICATION_FAILED'
+  | 'PROVIDER_ERROR'
+  | 'INVALID_RESPONSE';
 
 type OpenAIEmbeddingResponse = {
   model: string;
@@ -21,23 +34,47 @@ type OpenAIEmbeddingResponse = {
 export class EmbeddingClientError extends Error {
   constructor(
     message: string,
-    public readonly code:
-      | 'INVALID_INPUT'
-      | 'INVALID_CONFIGURATION'
-      | 'UNSUPPORTED_PROVIDER'
-      | 'TIMEOUT'
-      | 'PROVIDER_ERROR'
-      | 'INVALID_RESPONSE',
+    public readonly code: EmbeddingClientErrorCode,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
+
     this.name = 'EmbeddingClientError';
   }
 }
 
 /**
+ * Classifies provider HTTP failures.
+ *
+ * Only known transient statuses are classified as recoverable.
+ * Authentication and malformed-request failures remain non-recoverable.
+ */
+function classifyHttpError(status: number): EmbeddingClientError {
+  if (status === 429) {
+    return new EmbeddingClientError('Embedding provider rate limit exceeded', 'RATE_LIMITED');
+  }
+
+  if ([500, 502, 503, 504].includes(status)) {
+    return new EmbeddingClientError(
+      `Embedding provider temporarily unavailable (HTTP ${status})`,
+      'PROVIDER_UNAVAILABLE',
+    );
+  }
+
+  if (status === 401 || status === 403) {
+    return new EmbeddingClientError(
+      `Embedding provider authentication failed (HTTP ${status})`,
+      'AUTHENTICATION_FAILED',
+    );
+  }
+
+  return new EmbeddingClientError(`Embedding provider returned HTTP ${status}`, 'PROVIDER_ERROR');
+}
+
+/**
  * Generates a validated embedding using the configured provider.
  *
- * The client does not access PostgreSQL or recommendation sessions.
+ * Does not access PostgreSQL or recommendation sessions.
  */
 export async function generateEmbedding(
   text: string,
@@ -47,7 +84,10 @@ export async function generateEmbedding(
   if (typeof text !== 'string' || !text.trim()) {
     throw new EmbeddingClientError('Embedding input must be non-empty text', 'INVALID_INPUT');
   }
-  if (text.trim().length > MAX_EMBEDDING_INPUT_LENGTH) {
+
+  const normalizedText = text.trim();
+
+  if (normalizedText.length > MAX_EMBEDDING_INPUT_LENGTH) {
     throw new EmbeddingClientError(
       'Embedding input exceeds the maximum allowed length',
       'INVALID_INPUT',
@@ -65,7 +105,6 @@ export async function generateEmbedding(
     );
   }
 
-  // Revalidate supplied configurations instead of trusting callers.
   let validatedConfig: EmbeddingConfig;
 
   try {
@@ -74,8 +113,10 @@ export async function generateEmbedding(
       EMBEDDING_MODEL: config.model,
       EMBEDDING_DIMENSIONS: config.dimensions,
     });
-  } catch {
-    throw new EmbeddingClientError('Invalid embedding configuration', 'INVALID_CONFIGURATION');
+  } catch (error) {
+    throw new EmbeddingClientError('Invalid embedding configuration', 'INVALID_CONFIGURATION', {
+      cause: error,
+    });
   }
 
   const apiKey = process.env.OPENAI_API_KEY;
@@ -87,7 +128,7 @@ export async function generateEmbedding(
   let response: Response;
 
   try {
-    response = await fetch('https://api.openai.com/v1/embeddings', {
+    response = await fetch(OPENAI_EMBEDDINGS_URL, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -95,7 +136,7 @@ export async function generateEmbedding(
       },
       body: JSON.stringify({
         model: validatedConfig.model,
-        input: text.trim(),
+        input: normalizedText,
         dimensions: validatedConfig.dimensions,
         encoding_format: 'float',
       }),
@@ -103,25 +144,26 @@ export async function generateEmbedding(
     });
   } catch (error) {
     if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
-      throw new EmbeddingClientError('Embedding request timed out', 'TIMEOUT');
+      throw new EmbeddingClientError('Embedding request timed out', 'TIMEOUT', { cause: error });
     }
 
-    throw new EmbeddingClientError('Embedding provider request failed', 'PROVIDER_ERROR');
+    throw new EmbeddingClientError('Embedding provider request failed', 'PROVIDER_ERROR', {
+      cause: error,
+    });
   }
 
   if (!response.ok) {
-    throw new EmbeddingClientError(
-      `Embedding provider returned HTTP ${response.status}`,
-      'PROVIDER_ERROR',
-    );
+    throw classifyHttpError(response.status);
   }
 
   let payload: unknown;
 
   try {
     payload = await response.json();
-  } catch {
-    throw new EmbeddingClientError('Embedding provider returned invalid JSON', 'INVALID_RESPONSE');
+  } catch (error) {
+    throw new EmbeddingClientError('Embedding provider returned invalid JSON', 'INVALID_RESPONSE', {
+      cause: error,
+    });
   }
 
   if (!payload || typeof payload !== 'object' || !('model' in payload) || !('data' in payload)) {
@@ -149,10 +191,11 @@ export async function generateEmbedding(
 
   try {
     vector = validateEmbedding(result.data[0].embedding, validatedConfig);
-  } catch {
+  } catch (error) {
     throw new EmbeddingClientError(
       'Embedding response contains an invalid vector',
       'INVALID_RESPONSE',
+      { cause: error },
     );
   }
 
