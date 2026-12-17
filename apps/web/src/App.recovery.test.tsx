@@ -269,4 +269,145 @@ describe('App refresh recovery', () => {
       expect(getStoredSessionId()).toBe(session.sessionId);
     });
   });
+  it('preserves the latest recommendation across creation, advancement, and refresh', async () => {
+    const user = userEvent.setup();
+
+    const answers = {
+      favoriteMovieAndWhy: 'I enjoy stories about discovery and human connection.',
+      releasePreference: 'Any release year',
+      moodPreference: 'Thoughtful and emotionally engaging.',
+    };
+
+    const createdSession: SessionResponseDto = {
+      sessionId: 'session-lifecycle-123',
+      status: 'created',
+      recommendation: {
+        id: 'recommendation-1',
+        movie: {
+          id: 'movie-1',
+          title: 'Interstellar',
+          releaseYear: 2014,
+          overview: 'A journey through space and family relationships.',
+        },
+        reason: null,
+      },
+      hasNext: true,
+    };
+
+    const advancedSession: SessionResponseDto = {
+      ...createdSession,
+      status: 'advanced',
+      recommendation: {
+        id: 'recommendation-2',
+        movie: {
+          id: 'movie-2',
+          title: 'Arrival',
+          releaseYear: 2016,
+          overview: 'A story about communication and discovery.',
+        },
+        reason: null,
+      },
+      hasNext: false,
+    };
+
+    const recoveredSession: SessionResponseDto = {
+      ...advancedSession,
+      status: 'recovered',
+    };
+
+    mockedCreate.mockResolvedValue(createdSession);
+    mockedAdvance.mockResolvedValue(advancedSession);
+    mockedRecover.mockResolvedValue(recoveredSession);
+
+    const firstMount = render(<App />);
+
+    // 1. Complete the real questionnaire.
+    await user.type(
+      await screen.findByRole('textbox', {
+        name: /favorite movie and why/i,
+      }),
+      answers.favoriteMovieAndWhy,
+    );
+
+    await user.type(
+      screen.getByRole('textbox', {
+        name: /something new or a classic/i,
+      }),
+      answers.releasePreference,
+    );
+
+    await user.type(
+      screen.getByRole('textbox', {
+        name: /something serious/i,
+      }),
+      answers.moodPreference,
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /let's go/i,
+      }),
+    );
+
+    // 2. Verify the initial recommendation.
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Interstellar (2014)',
+      }),
+    ).toBeInTheDocument();
+
+    expect(mockedCreate).toHaveBeenCalledExactlyOnceWith(answers);
+    expect(getStoredSessionId()).toBe(createdSession.sessionId);
+
+    // 3. Advance to the final recommendation.
+    await user.click(
+      screen.getByRole('button', {
+        name: /go again/i,
+      }),
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Arrival (2016)',
+      }),
+    ).toBeInTheDocument();
+
+    expect(mockedAdvance).toHaveBeenCalledExactlyOnceWith(createdSession.sessionId);
+
+    expect(
+      screen.getByRole('button', {
+        name: /no more recommendations/i,
+      }),
+    ).toBeDisabled();
+
+    // 4. Simulate a browser refresh.
+    firstMount.unmount();
+
+    render(<App />);
+
+    // 5. Recover the latest persisted recommendation.
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Arrival (2016)',
+      }),
+    ).toBeInTheDocument();
+
+    expect(mockedRecover).toHaveBeenCalledExactlyOnceWith(createdSession.sessionId);
+
+    expect(getStoredSessionId()).toBe(createdSession.sessionId);
+
+    // 6. The exhausted queue must remain exhausted.
+    const exhaustedButton = screen.getByRole('button', {
+      name: /no more recommendations/i,
+    });
+
+    expect(exhaustedButton).toBeDisabled();
+
+    await user.click(exhaustedButton);
+
+    // 7. Refresh must not create or advance another session.
+    expect(mockedCreate).toHaveBeenCalledOnce();
+    expect(mockedAdvance).toHaveBeenCalledOnce();
+    expect(mockedRecover).toHaveBeenCalledOnce();
+  });
 });

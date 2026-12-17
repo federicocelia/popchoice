@@ -932,4 +932,414 @@ describe('HTTP-to-semantic recommendation integration', () => {
       // HTTP requests in the preceding test.
     });
   });
+  describe('Complete recommendation session lifecycle', () => {
+    it('creates, recovers, advances, and exhausts a persisted semantic queue', async () => {
+      const movies = [
+        {
+          id: 'movie-001',
+          title: 'Interstellar',
+          year: 2014,
+          description: 'Exploration and family relationships.',
+        },
+        {
+          id: 'movie-002',
+          title: 'Arrival',
+          year: 2016,
+          description: 'Communication and discovery.',
+        },
+        {
+          id: 'movie-003',
+          title: 'Contact',
+          year: 1997,
+          description: 'Scientific discovery and human connection.',
+        },
+      ];
+
+      mocks.findSemanticMovies.mockResolvedValue([
+        { movieId: movies[0]!.id, score: 0.95 },
+        { movieId: movies[1]!.id, score: 0.9 },
+        { movieId: movies[2]!.id, score: 0.85 },
+      ]);
+
+      mocks.enrichHybridCandidates.mockResolvedValue(
+        movies.map((selectedMovie, index) => ({
+          movieId: selectedMovie.id,
+          year: selectedMovie.year,
+          genres: ['Science Fiction', 'Drama'],
+          semanticSimilarity: 0.95 - index * 0.05,
+          structuredAlignment: null,
+          metadataScore: null,
+        })),
+      );
+
+      type PersistedRecommendation = {
+        id: string;
+        movieId: string;
+        order: number;
+        score: number;
+        movie: (typeof movies)[number];
+      };
+
+      let currentPosition = 0;
+      let persistedRecommendations: PersistedRecommendation[] = [];
+
+      mocks.sessionCreate.mockImplementation(
+        async ({
+          data,
+        }: {
+          data: {
+            recommendations: {
+              create: {
+                movieId: string;
+                order: number;
+                score: number;
+              }[];
+            };
+          };
+        }) => {
+          persistedRecommendations = data.recommendations.create.map((recommendation, index) => {
+            const selectedMovie = movies.find((movie) => movie.id === recommendation.movieId);
+
+            if (!selectedMovie) {
+              throw new Error('Unexpected semantic movie identity');
+            }
+
+            return {
+              id: `recommendation-${index}`,
+              movieId: recommendation.movieId,
+              order: recommendation.order,
+              score: recommendation.score,
+              movie: selectedMovie,
+            };
+          });
+
+          return {
+            id: sessionId,
+            currentPosition,
+            recommendations: persistedRecommendations,
+          };
+        },
+      );
+
+      mocks.sessionFindUnique.mockImplementation(async () => ({
+        id: sessionId,
+        currentPosition,
+        recommendations: persistedRecommendations,
+      }));
+
+      mocks.sessionUpdateMany.mockImplementation(
+        async ({
+          where,
+          data,
+        }: {
+          where: {
+            currentPosition: number;
+          };
+          data: {
+            currentPosition: number;
+          };
+        }) => {
+          if (where.currentPosition !== currentPosition) {
+            return { count: 0 };
+          }
+
+          currentPosition = data.currentPosition;
+
+          return { count: 1 };
+        },
+      );
+
+      // Create the session using semantic retrieval.
+      const created = await request(app).post(endpoint).send(answers);
+
+      expect(created.status).toBe(201);
+      expect(created.body.status).toBe('created');
+      expect(created.body.recommendation.movie.title).toBe('Interstellar');
+      expect(created.body.hasNext).toBe(true);
+
+      // Verify the queue was built from the actual Prisma creation input.
+      expect(mocks.sessionCreate).toHaveBeenCalledOnce();
+      expect(persistedRecommendations).toHaveLength(3);
+
+      expect(
+        persistedRecommendations.map((item) => ({
+          movieId: item.movieId,
+          order: item.order,
+        })),
+      ).toEqual([
+        { movieId: 'movie-001', order: 0 },
+        { movieId: 'movie-002', order: 1 },
+        { movieId: 'movie-003', order: 2 },
+      ]);
+
+      // Verify the persisted scores match the actual hybrid-ranked output.
+      const persistedScores = persistedRecommendations.map((item) => item.score);
+
+      expect(persistedScores.every(Number.isFinite)).toBe(true);
+
+      expect(persistedScores[0]).toBeGreaterThanOrEqual(persistedScores[1]!);
+
+      expect(persistedScores[1]).toBeGreaterThanOrEqual(persistedScores[2]!);
+
+      // Recover the first recommendation.
+      const recoveredFirst = await request(app).get(`${endpoint}/${sessionId}`);
+
+      expect(recoveredFirst.status).toBe(200);
+      expect(recoveredFirst.body.status).toBe('recovered');
+      expect(recoveredFirst.body.recommendation.movie.title).toBe('Interstellar');
+
+      // Advance to the second recommendation.
+      const advancedSecond = await request(app).post(`${endpoint}/${sessionId}/next`);
+
+      expect(advancedSecond.status).toBe(200);
+      expect(advancedSecond.body.recommendation.movie.title).toBe('Arrival');
+      expect(advancedSecond.body.hasNext).toBe(true);
+      expect(currentPosition).toBe(1);
+
+      // Recover the updated position.
+      const recoveredSecond = await request(app).get(`${endpoint}/${sessionId}`);
+
+      expect(recoveredSecond.status).toBe(200);
+      expect(recoveredSecond.body.recommendation.movie.title).toBe('Arrival');
+
+      // Advance to the final recommendation.
+      const advancedFinal = await request(app).post(`${endpoint}/${sessionId}/next`);
+
+      expect(advancedFinal.status).toBe(200);
+      expect(advancedFinal.body.recommendation.movie.title).toBe('Contact');
+      expect(advancedFinal.body.hasNext).toBe(false);
+      expect(currentPosition).toBe(2);
+
+      // Exhaustion must not modify the saved position.
+      const updateCountBeforeExhaustion = mocks.sessionUpdateMany.mock.calls.length;
+
+      const exhausted = await request(app).post(`${endpoint}/${sessionId}/next`);
+
+      expect(exhausted.status).toBe(409);
+      expect(exhausted.body).toEqual({
+        error: 'No more recommendations available',
+      });
+
+      expect(currentPosition).toBe(2);
+
+      expect(mocks.sessionUpdateMany).toHaveBeenCalledTimes(updateCountBeforeExhaustion);
+
+      // The final recommendation must remain recoverable.
+      const recoveredFinal = await request(app).get(`${endpoint}/${sessionId}`);
+
+      expect(recoveredFinal.status).toBe(200);
+      expect(recoveredFinal.body.recommendation.movie.title).toBe('Contact');
+      expect(recoveredFinal.body.hasNext).toBe(false);
+
+      // Navigation must never repeat expensive retrieval work.
+      expect(mocks.generateEmbedding).toHaveBeenCalledOnce();
+      expect(mocks.findSemanticMovies).toHaveBeenCalledOnce();
+      expect(mocks.enrichHybridCandidates).toHaveBeenCalledOnce();
+      expect(mocks.findBaselineMovies).not.toHaveBeenCalled();
+      expect(mocks.getCatalogueGenres).toHaveBeenCalledOnce();
+
+      // Only one session and one recommendation queue are persisted.
+      expect(mocks.sessionCreate).toHaveBeenCalledOnce();
+    });
+  });
+  describe('Fallback session recovery lifecycle', () => {
+    it('persists fallback recommendations and supports recovery through queue exhaustion', async () => {
+      const fallbackMovies = [
+        {
+          id: 'fallback-movie-001',
+          title: 'The Martian',
+          year: 2015,
+          description: 'A survival story about scientific problem-solving.',
+        },
+        {
+          id: 'fallback-movie-002',
+          title: 'Apollo 13',
+          year: 1995,
+          description: 'Astronauts work together to survive a space emergency.',
+        },
+        {
+          id: 'fallback-movie-003',
+          title: 'Gravity',
+          year: 2013,
+          description: 'An astronaut struggles to survive in space.',
+        },
+      ];
+
+      const fallbackCandidates = [
+        { movieId: fallbackMovies[0]!.id, score: 0.9 },
+        { movieId: fallbackMovies[1]!.id, score: 0.8 },
+        { movieId: fallbackMovies[2]!.id, score: 0.7 },
+      ];
+
+      mocks.generateEmbedding.mockRejectedValue(recoverableEmbeddingError('PROVIDER_UNAVAILABLE'));
+
+      mocks.findBaselineMovies.mockResolvedValue(fallbackCandidates);
+
+      let currentPosition = 0;
+
+      type PersistedRecommendation = {
+        id: string;
+        movieId: string;
+        order: number;
+        score: number;
+        movie: (typeof fallbackMovies)[number];
+      };
+
+      let persistedRecommendations: PersistedRecommendation[] = [];
+
+      mocks.sessionCreate.mockImplementation(
+        async ({
+          data,
+        }: {
+          data: {
+            recommendations: {
+              create: {
+                movieId: string;
+                order: number;
+                score: number;
+              }[];
+            };
+          };
+        }) => {
+          persistedRecommendations = data.recommendations.create.map((recommendation, index) => {
+            const selectedMovie = fallbackMovies.find(
+              (movie) => movie.id === recommendation.movieId,
+            );
+
+            if (!selectedMovie) {
+              throw new Error('Unexpected fallback movie identity');
+            }
+
+            return {
+              id: `recommendation-${index}`,
+              movieId: recommendation.movieId,
+              order: recommendation.order,
+              score: recommendation.score,
+              movie: selectedMovie,
+            };
+          });
+
+          return {
+            id: sessionId,
+            currentPosition,
+            recommendations: persistedRecommendations,
+          };
+        },
+      );
+
+      mocks.sessionFindUnique.mockImplementation(async () => ({
+        id: sessionId,
+        currentPosition,
+        recommendations: persistedRecommendations,
+      }));
+
+      mocks.sessionUpdateMany.mockImplementation(
+        async ({
+          where,
+          data,
+        }: {
+          where: {
+            currentPosition: number;
+          };
+          data: {
+            currentPosition: number;
+          };
+        }) => {
+          if (where.currentPosition !== currentPosition) {
+            return { count: 0 };
+          }
+
+          currentPosition = data.currentPosition;
+
+          return { count: 1 };
+        },
+      );
+
+      // 1. Create the session through controlled baseline fallback.
+      const created = await request(app).post(endpoint).send(answers);
+
+      expect(created.status).toBe(201);
+      expect(created.body.status).toBe('created');
+      expect(created.body.recommendation.movie.title).toBe('The Martian');
+      expect(created.body.hasNext).toBe(true);
+
+      expect(mocks.generateEmbedding).toHaveBeenCalledOnce();
+      expect(mocks.findSemanticMovies).not.toHaveBeenCalled();
+      expect(mocks.enrichHybridCandidates).not.toHaveBeenCalled();
+      expect(mocks.findBaselineMovies).toHaveBeenCalledOnce();
+
+      // 2. Verify that the actual fallback candidates were persisted.
+      expect(persistedRecommendations).toHaveLength(3);
+
+      expect(
+        persistedRecommendations.map((item) => ({
+          movieId: item.movieId,
+          order: item.order,
+          score: item.score,
+        })),
+      ).toEqual([
+        { movieId: 'fallback-movie-001', order: 0, score: 0.9 },
+        { movieId: 'fallback-movie-002', order: 1, score: 0.8 },
+        { movieId: 'fallback-movie-003', order: 2, score: 0.7 },
+      ]);
+
+      // 3. Recover the first recommendation.
+      const recoveredFirst = await request(app).get(`${endpoint}/${sessionId}`);
+
+      expect(recoveredFirst.status).toBe(200);
+      expect(recoveredFirst.body.status).toBe('recovered');
+      expect(recoveredFirst.body.recommendation.movie.title).toBe('The Martian');
+
+      // 4. Advance to the second recommendation.
+      const advancedSecond = await request(app).post(`${endpoint}/${sessionId}/next`);
+
+      expect(advancedSecond.status).toBe(200);
+      expect(advancedSecond.body.recommendation.movie.title).toBe('Apollo 13');
+      expect(advancedSecond.body.hasNext).toBe(true);
+
+      expect(currentPosition).toBe(1);
+
+      // 5. Recover after advancement.
+      const recoveredSecond = await request(app).get(`${endpoint}/${sessionId}`);
+
+      expect(recoveredSecond.status).toBe(200);
+      expect(recoveredSecond.body.recommendation.movie.title).toBe('Apollo 13');
+
+      // 6. Advance to the final recommendation.
+      const advancedFinal = await request(app).post(`${endpoint}/${sessionId}/next`);
+
+      expect(advancedFinal.status).toBe(200);
+      expect(advancedFinal.body.recommendation.movie.title).toBe('Gravity');
+      expect(advancedFinal.body.hasNext).toBe(false);
+
+      expect(currentPosition).toBe(2);
+
+      // 7. Reject advancement beyond the queue.
+      const exhausted = await request(app).post(`${endpoint}/${sessionId}/next`);
+
+      expect(exhausted.status).toBe(409);
+      expect(exhausted.body).toEqual({
+        error: 'No more recommendations available',
+      });
+
+      expect(currentPosition).toBe(2);
+
+      // 8. Recover the final recommendation after exhaustion.
+      const recoveredFinal = await request(app).get(`${endpoint}/${sessionId}`);
+
+      expect(recoveredFinal.status).toBe(200);
+      expect(recoveredFinal.body.recommendation.movie.title).toBe('Gravity');
+      expect(recoveredFinal.body.hasNext).toBe(false);
+
+      // 9. Navigation must never trigger another AI request.
+      expect(mocks.generateEmbedding).toHaveBeenCalledOnce();
+      expect(mocks.findSemanticMovies).not.toHaveBeenCalled();
+      expect(mocks.enrichHybridCandidates).not.toHaveBeenCalled();
+      expect(mocks.findBaselineMovies).toHaveBeenCalledOnce();
+      expect(mocks.getCatalogueGenres).toHaveBeenCalledOnce();
+
+      // Only the original session creation should persist a new queue.
+      expect(mocks.sessionCreate).toHaveBeenCalledOnce();
+    });
+  });
 });

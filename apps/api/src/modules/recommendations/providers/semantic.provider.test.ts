@@ -93,12 +93,12 @@ beforeEach(() => {
 
   mocks.queryRaw.mockResolvedValue([
     {
-      movieId: 'movie-2',
-      distance: 0.3,
-    },
-    {
       movieId: 'movie-1',
       distance: 0.1,
+    },
+    {
+      movieId: 'movie-2',
+      distance: 0.3,
     },
     {
       movieId: 'movie-3',
@@ -234,6 +234,59 @@ describe('findSemanticMovies', () => {
   });
 
   describe('Retrieval limits', () => {
+    it('applies the requested limit inside PostgreSQL', async () => {
+      await findSemanticMovies(query, 10);
+
+      const { sql, values } = inspectSql();
+
+      expect(sql).toMatch(/LIMIT\s+\?/i);
+      expect(values).toContain(10);
+    });
+
+    it('limits the default retrieval to 50 candidates', async () => {
+      await findSemanticMovies(query);
+
+      const { sql, values } = inspectSql();
+
+      expect(sql).toMatch(/LIMIT\s+\?/i);
+      expect(values).toContain(50);
+    });
+
+    it('orders candidates by distance before applying the limit', async () => {
+      await findSemanticMovies(query, 10);
+
+      const { sql } = inspectSql();
+
+      expect(sql).toContain('DISTINCT ON');
+      expect(sql).toContain('ORDER BY e."movieId", distance ASC');
+
+      expect(sql).toContain('ORDER BY ranked.distance ASC, ranked."movieId" ASC');
+
+      expect(sql.indexOf('ORDER BY ranked.distance ASC')).toBeLessThan(sql.lastIndexOf('LIMIT'));
+    });
+
+    it('applies eligibility before the final result limit', async () => {
+      await findSemanticMovies(query, 10, combined);
+
+      const { sql, values } = inspectSql();
+
+      expect(sql).toContain('m.year >');
+      expect(sql).toContain('NOT EXISTS');
+      expect(sql).toContain('LIMIT');
+
+      expect(values).toContain(2015);
+      expect(values).toContain('horror');
+      expect(values).toContain('thriller');
+      expect(values).toContain(10);
+    });
+
+    it('uses movie identity as a deterministic tie-breaker', async () => {
+      await findSemanticMovies(query, 10);
+
+      const { sql } = inspectSql();
+
+      expect(sql).toContain('ORDER BY ranked.distance ASC, ranked."movieId" ASC');
+    });
     it.each([0, -1, 51, 1.5, NaN, Infinity, -Infinity])(
       'rejects invalid limit %s',
       async (limit) => {
@@ -245,10 +298,27 @@ describe('findSemanticMovies', () => {
       },
     );
 
-    it('accepts the minimum limit', async () => {
+    it('accepts the minimum limit and delegates limiting to PostgreSQL', async () => {
+      mocks.queryRaw.mockResolvedValue([
+        {
+          movieId: 'movie-1',
+          distance: 0.1,
+        },
+      ]);
+
       const result = await findSemanticMovies(query, 1);
 
-      expect(result).toHaveLength(1);
+      expect(result).toEqual([
+        {
+          movieId: 'movie-1',
+          score: 0.9,
+        },
+      ]);
+
+      const { sql, values } = inspectSql();
+
+      expect(sql).toMatch(/LIMIT\s+\?/i);
+      expect(values).toContain(1);
     });
 
     it('accepts the maximum limit of 50', async () => {
@@ -522,15 +592,15 @@ describe('findSemanticMovies', () => {
       ]);
     });
 
-    it('preserves similarity ordering after eligibility filtering', async () => {
+    it('preserves database-ranked similarity ordering after eligibility filtering', async () => {
       mocks.queryRaw.mockResolvedValue([
-        {
-          movieId: 'eligible-2',
-          distance: 0.4,
-        },
         {
           movieId: 'eligible-1',
           distance: 0.1,
+        },
+        {
+          movieId: 'eligible-2',
+          distance: 0.4,
         },
       ]);
 
@@ -546,6 +616,10 @@ describe('findSemanticMovies', () => {
           score: 0.6,
         },
       ]);
+
+      const { sql } = inspectSql();
+
+      expect(sql).toContain('ORDER BY ranked.distance ASC, ranked."movieId" ASC');
     });
   });
 

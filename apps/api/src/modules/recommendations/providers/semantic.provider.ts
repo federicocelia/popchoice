@@ -141,6 +141,10 @@ export async function findSemanticMovies(
     : Prisma.sql`TRUE`;
 
   const rows = await prisma.$queryRaw<SimilarityRow[]>`
+  SELECT
+    ranked."movieId",
+    ranked.distance
+  FROM (
     SELECT DISTINCT ON (e."movieId")
       e."movieId" AS "movieId",
       e.embedding <=> ${`[${vector.join(',')}]`}::vector
@@ -151,13 +155,13 @@ export async function findSemanticMovies(
     WHERE e."modelId" = ${query.modelId}
       AND ${eligibility}
     ORDER BY e."movieId", distance ASC
-  `;
+  ) AS ranked
+  ORDER BY ranked.distance ASC, ranked."movieId" ASC
+  LIMIT ${limit}
+`;
 
-  return rows
-    .sort((a, b) => a.distance - b.distance)
-    .slice(0, limit)
-    .map((row) => ({
-      movieId: row.movieId,
-      score: 1 - row.distance,
-    }));
+  return rows.map((row) => ({
+    movieId: row.movieId,
+    score: 1 - row.distance,
+  }));
 }
