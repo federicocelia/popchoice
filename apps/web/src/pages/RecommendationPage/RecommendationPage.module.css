@@ -72,6 +72,44 @@
   margin-top: var(--space-5);
 }
 
+.posterFallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 400px;
+  min-height: 360px;
+  margin-inline: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--color-text-secondary);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, #172235, #314763);
+  color: #ffffff;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.posterFallbackLabel {
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.2em;
+  opacity: 0.75;
+}
+
+.posterFallbackTitle {
+  font-family: var(--font-family-primary);
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.posterFallbackMessage {
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+
 @media (max-width: 480px) {
   .page {
     padding: var(--space-5) var(--space-4);

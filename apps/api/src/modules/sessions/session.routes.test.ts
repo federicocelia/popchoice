@@ -61,6 +61,7 @@ describe('Session API', () => {
     title: 'Interstellar',
     releaseYear: 2014,
     overview: 'A science fiction adventure.',
+    posterUrl: 'https://image.tmdb.org/t/p/w500/interstellar.jpg',
   };
 
   const recommendation = {
@@ -707,5 +708,78 @@ describe('Session API', () => {
         expect(serviceMocks.createSession).not.toHaveBeenCalled();
       });
     });
+  });
+  describe('Poster metadata in HTTP responses', () => {
+    it('returns the poster during session creation', async () => {
+      serviceMocks.createSession.mockResolvedValue(createdSession);
+
+      const response = await request(app).post(endpoint).send(validAnswers);
+
+      expect(response.status).toBe(201);
+      expect(response.body.recommendation.movie.posterUrl).toBe(movie.posterUrl);
+      expect(sessionResponseSchema.safeParse(response.body).success).toBe(true);
+    });
+
+    it('preserves the poster during session recovery', async () => {
+      serviceMocks.getSessionById.mockResolvedValue(recoveredSession);
+
+      const response = await request(app).get(sessionEndpoint);
+
+      expect(response.status).toBe(200);
+      expect(response.body.recommendation.movie.posterUrl).toBe(movie.posterUrl);
+      expect(sessionResponseSchema.safeParse(response.body).success).toBe(true);
+    });
+
+    it('returns the poster during advancement', async () => {
+      serviceMocks.advanceSession.mockResolvedValue({
+        status: 'success',
+        data: advancedSession,
+      });
+
+      const response = await request(app).post(nextEndpoint);
+
+      expect(response.status).toBe(200);
+      expect(response.body.recommendation.movie.posterUrl).toBe(movie.posterUrl);
+      expect(sessionResponseSchema.safeParse(response.body).success).toBe(true);
+    });
+
+    it.each(['created', 'recovered', 'advanced'] as const)(
+      'preserves null poster metadata for %s responses',
+      async (status) => {
+        const sessionWithNullPoster = {
+          ...createdSession,
+          status,
+          recommendation: {
+            ...recommendation,
+            movie: {
+              ...movie,
+              posterUrl: null,
+            },
+          },
+        };
+
+        if (status === 'created') {
+          serviceMocks.createSession.mockResolvedValue(sessionWithNullPoster);
+        } else if (status === 'recovered') {
+          serviceMocks.getSessionById.mockResolvedValue(sessionWithNullPoster);
+        } else {
+          serviceMocks.advanceSession.mockResolvedValue({
+            status: 'success',
+            data: sessionWithNullPoster,
+          });
+        }
+
+        const response =
+          status === 'created'
+            ? await request(app).post(endpoint).send(validAnswers)
+            : status === 'recovered'
+              ? await request(app).get(sessionEndpoint)
+              : await request(app).post(nextEndpoint);
+
+        expect(response.status).toBe(status === 'created' ? 201 : 200);
+        expect(response.body.recommendation.movie.posterUrl).toBeNull();
+        expect(sessionResponseSchema.safeParse(response.body).success).toBe(true);
+      },
+    );
   });
 });

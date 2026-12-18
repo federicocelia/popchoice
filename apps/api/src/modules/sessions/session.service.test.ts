@@ -50,6 +50,7 @@ describe('Session service', () => {
     runtime: '169 min',
     rating: 8.7,
     createdAt: new Date('2026-01-01'),
+    posterUrl: 'https://image.tmdb.org/t/p/w500/interstellar.jpg' as string | null,
   };
 
   const expectedMovie = {
@@ -57,6 +58,7 @@ describe('Session service', () => {
     title: movie.title,
     releaseYear: movie.year,
     overview: movie.description,
+    posterUrl: movie.posterUrl,
   };
 
   function makeMovie(index: number) {
@@ -101,6 +103,7 @@ describe('Session service', () => {
         title: selectedMovie.title,
         releaseYear: selectedMovie.year,
         overview: selectedMovie.description,
+        posterUrl: selectedMovie.posterUrl,
       },
       reason: null,
     };
@@ -669,6 +672,13 @@ describe('Session service', () => {
         expect(result.recommendation?.movie).not.toHaveProperty('createdAt');
       });
     });
+    it('returns imported poster metadata during creation', async () => {
+      setupCreation(1);
+
+      const result = await createSession(validAnswers);
+
+      expect(result.recommendation?.movie.posterUrl).toBe(movie.posterUrl);
+    });
   });
 
   describe('getSessionById', () => {
@@ -801,6 +811,15 @@ describe('Session service', () => {
       db.sessionFindUnique.mockRejectedValue(error);
 
       await expect(getSessionById(SESSION_ID)).rejects.toBe(error);
+    });
+    it('preserves poster metadata during recovery', async () => {
+      setupRecovery(3, 1);
+
+      const result = await getSessionById(SESSION_ID);
+
+      expect(result?.recommendation?.movie.posterUrl).toBe(movie.posterUrl);
+
+      expect(db.selectRecommendations).not.toHaveBeenCalled();
     });
   });
 
@@ -1063,6 +1082,29 @@ describe('Session service', () => {
 
         expect(db.sessionUpdateMany).not.toHaveBeenCalled();
       });
+    });
+    it('preserves poster metadata during advancement', async () => {
+      setupAdvancement(3, 0);
+
+      const result = await advanceSession(SESSION_ID);
+
+      expect(result.status).toBe('success');
+
+      if (result.status === 'success') {
+        expect(result.data.recommendation?.movie.posterUrl).toBe(movie.posterUrl);
+      }
+    });
+    it('returns null when imported poster metadata is unavailable', async () => {
+      setupCreation(1);
+
+      const session = makeSession(1);
+      session.recommendations[0]!.movie.posterUrl = null;
+
+      db.sessionCreate.mockResolvedValue(session);
+
+      const result = await createSession(validAnswers);
+
+      expect(result.recommendation?.movie.posterUrl).toBeNull();
     });
   });
 });

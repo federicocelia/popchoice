@@ -72,6 +72,7 @@ const movie = {
   title: 'Interstellar',
   year: 2014,
   description: 'A science fiction adventure about exploration and family.',
+  posterUrl: 'https://image.tmdb.org/t/p/w500/interstellar.jpg',
 };
 
 const recommendation = {
@@ -940,18 +941,21 @@ describe('HTTP-to-semantic recommendation integration', () => {
           title: 'Interstellar',
           year: 2014,
           description: 'Exploration and family relationships.',
+          posterUrl: 'https://image.tmdb.org/t/p/w500/interstellar.jpg',
         },
         {
           id: 'movie-002',
           title: 'Arrival',
           year: 2016,
           description: 'Communication and discovery.',
+          posterUrl: 'https://image.tmdb.org/t/p/w500/arrival.jpg',
         },
         {
           id: 'movie-003',
           title: 'Contact',
           year: 1997,
           description: 'Scientific discovery and human connection.',
+          posterUrl: null as string | null,
         },
       ];
 
@@ -1054,7 +1058,10 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       expect(created.status).toBe(201);
       expect(created.body.status).toBe('created');
+
       expect(created.body.recommendation.movie.title).toBe('Interstellar');
+      expect(created.body.recommendation.movie.posterUrl).toBe(movies[0]!.posterUrl);
+
       expect(created.body.hasNext).toBe(true);
 
       // Verify the queue was built from the actual Prisma creation input.
@@ -1086,13 +1093,16 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       expect(recoveredFirst.status).toBe(200);
       expect(recoveredFirst.body.status).toBe('recovered');
+
       expect(recoveredFirst.body.recommendation.movie.title).toBe('Interstellar');
+      expect(recoveredFirst.body.recommendation.movie.posterUrl).toBe(movies[0]!.posterUrl);
 
       // Advance to the second recommendation.
       const advancedSecond = await request(app).post(`${endpoint}/${sessionId}/next`);
 
       expect(advancedSecond.status).toBe(200);
       expect(advancedSecond.body.recommendation.movie.title).toBe('Arrival');
+      expect(advancedSecond.body.recommendation.movie.posterUrl).toBe(movies[1]!.posterUrl);
       expect(advancedSecond.body.hasNext).toBe(true);
       expect(currentPosition).toBe(1);
 
@@ -1101,12 +1111,14 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       expect(recoveredSecond.status).toBe(200);
       expect(recoveredSecond.body.recommendation.movie.title).toBe('Arrival');
+      expect(recoveredSecond.body.recommendation.movie.posterUrl).toBe(movies[1]!.posterUrl);
 
       // Advance to the final recommendation.
       const advancedFinal = await request(app).post(`${endpoint}/${sessionId}/next`);
 
       expect(advancedFinal.status).toBe(200);
       expect(advancedFinal.body.recommendation.movie.title).toBe('Contact');
+      expect(advancedFinal.body.recommendation.movie.posterUrl).toBeNull();
       expect(advancedFinal.body.hasNext).toBe(false);
       expect(currentPosition).toBe(2);
 
@@ -1129,6 +1141,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       expect(recoveredFinal.status).toBe(200);
       expect(recoveredFinal.body.recommendation.movie.title).toBe('Contact');
+      expect(recoveredFinal.body.recommendation.movie.posterUrl).toBeNull();
       expect(recoveredFinal.body.hasNext).toBe(false);
 
       // Navigation must never repeat expensive retrieval work.
@@ -1150,18 +1163,21 @@ describe('HTTP-to-semantic recommendation integration', () => {
           title: 'The Martian',
           year: 2015,
           description: 'A survival story about scientific problem-solving.',
+          posterUrl: 'https://image.tmdb.org/t/p/w500/the-martian.jpg',
         },
         {
           id: 'fallback-movie-002',
           title: 'Apollo 13',
           year: 1995,
           description: 'Astronauts work together to survive a space emergency.',
+          posterUrl: 'https://image.tmdb.org/t/p/w500/apollo-13.jpg',
         },
         {
           id: 'fallback-movie-003',
           title: 'Gravity',
           year: 2013,
           description: 'An astronaut struggles to survive in space.',
+          posterUrl: null as string | null,
         },
       ];
 
@@ -1261,6 +1277,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
       expect(created.status).toBe(201);
       expect(created.body.status).toBe('created');
       expect(created.body.recommendation.movie.title).toBe('The Martian');
+      expect(created.body.recommendation.movie.posterUrl).toBe(fallbackMovies[0]!.posterUrl);
       expect(created.body.hasNext).toBe(true);
 
       expect(mocks.generateEmbedding).toHaveBeenCalledOnce();
@@ -1289,12 +1306,14 @@ describe('HTTP-to-semantic recommendation integration', () => {
       expect(recoveredFirst.status).toBe(200);
       expect(recoveredFirst.body.status).toBe('recovered');
       expect(recoveredFirst.body.recommendation.movie.title).toBe('The Martian');
+      expect(recoveredFirst.body.recommendation.movie.posterUrl).toBe(fallbackMovies[0]!.posterUrl);
 
       // 4. Advance to the second recommendation.
       const advancedSecond = await request(app).post(`${endpoint}/${sessionId}/next`);
 
       expect(advancedSecond.status).toBe(200);
       expect(advancedSecond.body.recommendation.movie.title).toBe('Apollo 13');
+      expect(advancedSecond.body.recommendation.movie.posterUrl).toBe(fallbackMovies[1]!.posterUrl);
       expect(advancedSecond.body.hasNext).toBe(true);
 
       expect(currentPosition).toBe(1);
@@ -1304,12 +1323,16 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       expect(recoveredSecond.status).toBe(200);
       expect(recoveredSecond.body.recommendation.movie.title).toBe('Apollo 13');
+      expect(recoveredSecond.body.recommendation.movie.posterUrl).toBe(
+        fallbackMovies[1]!.posterUrl,
+      );
 
       // 6. Advance to the final recommendation.
       const advancedFinal = await request(app).post(`${endpoint}/${sessionId}/next`);
 
       expect(advancedFinal.status).toBe(200);
       expect(advancedFinal.body.recommendation.movie.title).toBe('Gravity');
+      expect(advancedFinal.body.recommendation.movie.posterUrl).toBeNull();
       expect(advancedFinal.body.hasNext).toBe(false);
 
       expect(currentPosition).toBe(2);
@@ -1329,6 +1352,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       expect(recoveredFinal.status).toBe(200);
       expect(recoveredFinal.body.recommendation.movie.title).toBe('Gravity');
+      expect(recoveredFinal.body.recommendation.movie.posterUrl).toBeNull();
       expect(recoveredFinal.body.hasNext).toBe(false);
 
       // 9. Navigation must never trigger another AI request.

@@ -89,6 +89,7 @@ export async function createSession(answers: Answer): Promise<SessionResponseDto
             title: firstRecommendation.movie.title,
             releaseYear: firstRecommendation.movie.year,
             overview: firstRecommendation.movie.description,
+            posterUrl: firstRecommendation.movie.posterUrl,
           },
           reason: null,
         }
@@ -136,6 +137,7 @@ export async function getSessionById(sessionId: string): Promise<SessionResponse
             title: currentRecommendation.movie.title,
             releaseYear: currentRecommendation.movie.year,
             overview: currentRecommendation.movie.description,
+            posterUrl: currentRecommendation.movie.posterUrl,
           },
           reason: null,
         }
@@ -215,6 +217,7 @@ export async function advanceSession(sessionId: string): Promise<AdvanceSessionR
             title: nextRecommendation.movie.title,
             releaseYear: nextRecommendation.movie.year,
             overview: nextRecommendation.movie.description,
+            posterUrl: nextRecommendation.movie.posterUrl,
           },
           reason: null,
         },

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-
-import { sessionResponseSchema } from './session.js';
+import { movieSchema, sessionResponseSchema } from './session.js';
 
 const validSession = {
   sessionId: 'session-123',
@@ -12,117 +11,139 @@ const validSession = {
       title: 'Inception',
       releaseYear: 2010,
       overview: 'A science fiction thriller.',
+      posterUrl: 'https://image.tmdb.org/t/p/w500/poster.jpg',
     },
     reason: null,
   },
   hasNext: true,
 };
 
-describe('Session response contract', () => {
-  it('accepts a valid session response', () => {
-    const result = sessionResponseSchema.safeParse(validSession);
+function withMovie(overrides: Record<string, unknown>) {
+  return {
+    ...validSession,
+    recommendation: {
+      ...validSession.recommendation,
+      movie: {
+        ...validSession.recommendation.movie,
+        ...overrides,
+      },
+    },
+  };
+}
 
-    expect(result.success).toBe(true);
+describe('Session response contract', () => {
+  it('accepts a valid session response with a poster', () => {
+    expect(sessionResponseSchema.safeParse(validSession).success).toBe(true);
   });
 
-  it('rejects a missing session identifier', () => {
-    const result = sessionResponseSchema.safeParse({
-      ...validSession,
-      sessionId: undefined,
-    });
+  it('preserves the poster URL', () => {
+    const result = sessionResponseSchema.parse(validSession);
 
-    expect(result.success).toBe(false);
+    expect(result.recommendation?.movie.posterUrl).toBe(
+      'https://image.tmdb.org/t/p/w500/poster.jpg',
+    );
+  });
+
+  it('accepts null poster metadata', () => {
+    const result = sessionResponseSchema.parse(withMovie({ posterUrl: null }));
+
+    expect(result.recommendation?.movie.posterUrl).toBeNull();
+  });
+
+  it('rejects a missing poster property', () => {
+    const movie = {
+      id: 'movie-1',
+      title: 'Inception',
+      releaseYear: 2010,
+      overview: 'A science fiction thriller.',
+    };
+
+    expect(movieSchema.safeParse(movie).success).toBe(false);
+  });
+
+  it.each(['', 'not-a-url', '/relative-poster.jpg', 123, [], {}])(
+    'rejects invalid poster metadata: %j',
+    (posterUrl) => {
+      expect(sessionResponseSchema.safeParse(withMovie({ posterUrl })).success).toBe(false);
+    },
+  );
+
+  it('rejects a missing session identifier', () => {
+    expect(
+      sessionResponseSchema.safeParse({
+        ...validSession,
+        sessionId: undefined,
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects an empty session identifier', () => {
-    const result = sessionResponseSchema.safeParse({
-      ...validSession,
-      sessionId: '',
-    });
-
-    expect(result.success).toBe(false);
+    expect(
+      sessionResponseSchema.safeParse({
+        ...validSession,
+        sessionId: '',
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects an invalid hasNext value', () => {
-    const result = sessionResponseSchema.safeParse({
-      ...validSession,
-      hasNext: 'yes',
-    });
-
-    expect(result.success).toBe(false);
+    expect(
+      sessionResponseSchema.safeParse({
+        ...validSession,
+        hasNext: 'yes',
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects a recommendation without a movie', () => {
-    const result = sessionResponseSchema.safeParse({
-      ...validSession,
-      recommendation: {
-        id: 'recommendation-1',
-        movie: null,
-        reason: null,
-      },
-    });
-
-    expect(result.success).toBe(false);
+    expect(
+      sessionResponseSchema.safeParse({
+        ...validSession,
+        recommendation: {
+          id: 'recommendation-1',
+          movie: null,
+          reason: null,
+        },
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects a movie without a title', () => {
-    const result = sessionResponseSchema.safeParse({
-      ...validSession,
-      recommendation: {
-        ...validSession.recommendation,
-        movie: {
-          ...validSession.recommendation.movie,
-          title: '',
-        },
-      },
-    });
-
-    expect(result.success).toBe(false);
+    expect(sessionResponseSchema.safeParse(withMovie({ title: '' })).success).toBe(false);
   });
 
   it('rejects a noninteger release year', () => {
-    const result = sessionResponseSchema.safeParse({
-      ...validSession,
-      recommendation: {
-        ...validSession.recommendation,
-        movie: {
-          ...validSession.recommendation.movie,
-          releaseYear: 2010.5,
-        },
-      },
-    });
-
-    expect(result.success).toBe(false);
+    expect(sessionResponseSchema.safeParse(withMovie({ releaseYear: 2010.5 })).success).toBe(false);
   });
 
   it('rejects an invalid recommendation reason', () => {
-    const result = sessionResponseSchema.safeParse({
-      ...validSession,
-      recommendation: {
-        ...validSession.recommendation,
-        reason: 123,
-      },
-    });
-
-    expect(result.success).toBe(false);
+    expect(
+      sessionResponseSchema.safeParse({
+        ...validSession,
+        recommendation: {
+          ...validSession.recommendation,
+          reason: 123,
+        },
+      }).success,
+    ).toBe(false);
   });
 
   it('accepts a session without a recommendation', () => {
-    const result = sessionResponseSchema.safeParse({
+    const result = sessionResponseSchema.parse({
       ...validSession,
       recommendation: null,
       hasNext: false,
     });
 
-    expect(result.success).toBe(true);
+    expect(result.recommendation).toBeNull();
   });
 
   it('rejects a missing status', () => {
-    const result = sessionResponseSchema.safeParse({
-      ...validSession,
-      status: undefined,
-    });
-
-    expect(result.success).toBe(false);
+    expect(
+      sessionResponseSchema.safeParse({
+        ...validSession,
+        status: undefined,
+      }).success,
+    ).toBe(false);
   });
 });

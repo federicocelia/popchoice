@@ -25,6 +25,7 @@ const session: SessionResponseDto = {
       title: 'Inception',
       releaseYear: 2010,
       overview: 'A science fiction thriller.',
+      posterUrl: null,
     },
     reason: null,
   },

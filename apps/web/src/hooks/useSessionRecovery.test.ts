@@ -46,6 +46,7 @@ const recoveredSession: SessionResponseDto = {
       title: 'Interstellar',
       releaseYear: 2014,
       overview: 'A journey through space.',
+      posterUrl: null,
     },
 
     reason: null,
