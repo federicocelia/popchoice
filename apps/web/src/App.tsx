@@ -8,6 +8,7 @@ import RecommendationPage from './pages/RecommendationPage/RecommendationPage';
 import {
   createRecommendationSession,
   advanceRecommendationSession,
+  unlockNextRecommendationBatch,
   getRecommendationSession,
   SessionApiError,
 } from './services/session.api';
@@ -26,7 +27,7 @@ function App() {
 
   const [answers, setAnswers] = useState<Answer>(initialAnswers);
   const [session, setSession] = useState<SessionResponseDto | null>(null);
-
+  const [isRefiningAnswers, setIsRefiningAnswers] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAdvancing, setIsAdvancing] = useState(false);
 
@@ -68,6 +69,7 @@ function App() {
       saveSessionId(createdSession.sessionId);
 
       setSession(createdSession);
+      setIsRefiningAnswers(false);
       setRecommendationError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
@@ -117,6 +119,60 @@ function App() {
     }
   };
 
+  // Unlock the next persisted batch without creating another session.
+  const handleUnlockNextBatch = async () => {
+    if (
+      !activeSession ||
+      isAdvancing ||
+      activeSession.hasNext ||
+      !activeSession.canUnlockNextBatch
+    ) {
+      return;
+    }
+
+    setIsAdvancing(true);
+    setRecommendationError(null);
+
+    try {
+      const updatedSession = await unlockNextRecommendationBatch(activeSession.sessionId);
+
+      setSession(updatedSession);
+    } catch (err) {
+      if (err instanceof SessionApiError && err.status === 409) {
+        try {
+          const recovered = await getRecommendationSession(activeSession.sessionId);
+
+          setSession(recovered);
+          setRecommendationError('Your recommendation session has been updated.');
+        } catch {
+          setRecommendationError('Unable to recover your session. Please try again.');
+        }
+      } else {
+        setRecommendationError(
+          err instanceof Error ? err.message : 'Unable to unlock the next recommendations.',
+        );
+      }
+    } finally {
+      setIsAdvancing(false);
+    }
+  };
+
+  const handleStartAgain = () => {
+    if (isAdvancing || isSubmitting) return;
+
+    // Restore the saved questionnaire answers from the active session.
+    // This also works after browser recovery.
+    if (activeSession) {
+      setAnswers(activeSession.answers);
+    }
+
+    // Keep the existing session ID until replacement succeeds.
+    setSession(null);
+    setIsRefiningAnswers(true);
+    setError(null);
+    setRecommendationError(null);
+  };
+
   // Wait until the initial recovery check finishes.
   if (recoveryStatus === 'checking') {
     return (
@@ -139,13 +195,17 @@ function App() {
     );
   }
 
-  if (activeSession?.recommendation) {
+  if (!isRefiningAnswers && activeSession?.recommendation) {
     return (
       <RecommendationPage
         movie={activeSession.recommendation.movie}
         onGoAgain={handleGoAgain}
+        onUnlockNextBatch={handleUnlockNextBatch}
+        onStartAgain={handleStartAgain}
         isAdvancing={isAdvancing}
         hasNext={activeSession.hasNext}
+        batchCount={activeSession.batchCount}
+        canUnlockNextBatch={activeSession.canUnlockNextBatch}
         error={recommendationError}
       />
     );

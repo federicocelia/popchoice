@@ -86,6 +86,14 @@ const recommendation = {
 const session = {
   id: sessionId,
   currentPosition: 0,
+  batchCount: 1,
+  answers: [
+    {
+      favoriteMovieAndWhy: 'Interstellar because I love exploration and family relationships.',
+      releasePreference: 'Modern movies',
+      moodPreference: 'Something hopeful, but not frightening.',
+    },
+  ],
   recommendations: [recommendation],
 };
 
@@ -232,7 +240,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
           modelId,
           releasePreference: 'Modern movies',
         },
-        50,
+        90,
         {
           release: null,
           excludedGenres: [],
@@ -373,7 +381,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
           modelId,
           releasePreference: 'After 2015',
         }),
-        50,
+        90,
         {
           release: {
             operator: 'after',
@@ -395,7 +403,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       expect(response.status).toBe(201);
 
-      expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 50, {
+      expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 90, {
         release: null,
         excludedGenres: ['Horror'],
       });
@@ -414,7 +422,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       expect(response.status).toBe(201);
 
-      expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 50, {
+      expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 90, {
         release: {
           operator: 'after',
           year: 2015,
@@ -435,7 +443,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       expect(response.status).toBe(201);
 
-      expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 50, {
+      expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 90, {
         release: null,
         excludedGenres: [],
       });
@@ -450,7 +458,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       expect(response.status).toBe(201);
 
-      expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 50, {
+      expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(expect.any(Object), 90, {
         release: null,
         excludedGenres: ['Horror'],
       });
@@ -636,7 +644,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
             release: null,
             excludedGenres: [],
           },
-          10,
+          30,
         );
 
         expect(mocks.sessionCreate).toHaveBeenCalledOnce();
@@ -684,7 +692,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
           },
           excludedGenres: ['Horror'],
         },
-        10,
+        30,
       );
 
       expect(mocks.findSemanticMovies).not.toHaveBeenCalled();
@@ -732,7 +740,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
       mocks.generateEmbedding.mockRejectedValue(recoverableEmbeddingError('TIMEOUT'));
 
       mocks.findBaselineMovies.mockResolvedValue(
-        Array.from({ length: 11 }, (_, index) => ({
+        Array.from({ length: 31 }, (_, index) => ({
           movieId: `movie-${index}`,
           score: 0.8,
         })),
@@ -774,16 +782,16 @@ describe('HTTP-to-semantic recommendation integration', () => {
       expectNoPersistence();
     });
 
-    it('rejects oversized semantic queues without activating fallback', async () => {
+    it('limits semantic ranking to 30 recommendations without activating fallback', async () => {
       mocks.findSemanticMovies.mockResolvedValue(
-        Array.from({ length: 11 }, (_, index) => ({
+        Array.from({ length: 31 }, (_, index) => ({
           movieId: `movie-${index}`,
           score: 0.8,
         })),
       );
 
       mocks.enrichHybridCandidates.mockResolvedValue(
-        Array.from({ length: 11 }, (_, index) => ({
+        Array.from({ length: 31 }, (_, index) => ({
           movieId: `movie-${index}`,
           year: 2020,
           genres: ['Drama'],
@@ -793,14 +801,14 @@ describe('HTTP-to-semantic recommendation integration', () => {
         })),
       );
 
-      // The real hybrid ranker correctly limits output to 10.
       const response = await request(app).post(endpoint).send(answers);
 
       expect(response.status).toBe(201);
 
       const persisted = mocks.sessionCreate.mock.calls[0]?.[0].data.recommendations.create;
 
-      expect(persisted).toHaveLength(10);
+      expect(persisted).toHaveLength(30);
+      expect(new Set(persisted.map((item: { movieId: string }) => item.movieId)).size).toBe(30);
 
       expect(mocks.findBaselineMovies).not.toHaveBeenCalled();
     });
@@ -1020,6 +1028,7 @@ describe('HTTP-to-semantic recommendation integration', () => {
           return {
             id: sessionId,
             currentPosition,
+            batchCount: 1,
             recommendations: persistedRecommendations,
           };
         },
@@ -1028,6 +1037,8 @@ describe('HTTP-to-semantic recommendation integration', () => {
       mocks.sessionFindUnique.mockImplementation(async () => ({
         id: sessionId,
         currentPosition,
+        batchCount: 1,
+        answers: [{ ...sanitizedAnswers }],
         recommendations: persistedRecommendations,
       }));
 
@@ -1144,6 +1155,21 @@ describe('HTTP-to-semantic recommendation integration', () => {
       expect(recoveredFinal.body.recommendation.movie.posterUrl).toBeNull();
       expect(recoveredFinal.body.hasNext).toBe(false);
 
+      // A short queue must not offer an unavailable second batch.
+      expect(recoveredFinal.body).toMatchObject({
+        batchCount: 1,
+        canUnlockNextBatch: false,
+      });
+
+      const unavailableBatch = await request(app).post(`${endpoint}/${sessionId}/batches/next`);
+
+      expect(unavailableBatch.status).toBe(409);
+      expect(unavailableBatch.body).toEqual({
+        error: 'No more eligible movies are available',
+      });
+
+      expect(currentPosition).toBe(2);
+
       // Navigation must never repeat expensive retrieval work.
       expect(mocks.generateEmbedding).toHaveBeenCalledOnce();
       expect(mocks.findSemanticMovies).toHaveBeenCalledOnce();
@@ -1238,6 +1264,8 @@ describe('HTTP-to-semantic recommendation integration', () => {
           return {
             id: sessionId,
             currentPosition,
+            batchCount: 1,
+            answers: [{ ...sanitizedAnswers }],
             recommendations: persistedRecommendations,
           };
         },
@@ -1246,6 +1274,8 @@ describe('HTTP-to-semantic recommendation integration', () => {
       mocks.sessionFindUnique.mockImplementation(async () => ({
         id: sessionId,
         currentPosition,
+        batchCount: 1,
+        answers: [{ ...sanitizedAnswers }],
         recommendations: persistedRecommendations,
       }));
 
@@ -1364,6 +1394,235 @@ describe('HTTP-to-semantic recommendation integration', () => {
 
       // Only the original session creation should persist a new queue.
       expect(mocks.sessionCreate).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('Three-batch semantic session lifecycle', () => {
+    it('persists 30 movies and unlocks three batches without repeating retrieval', async () => {
+      const movies = Array.from({ length: 30 }, (_, index) => ({
+        id: `movie-${String(index + 1).padStart(3, '0')}`,
+        title: `Movie ${index + 1}`,
+        year: 2000 + index,
+        description: `Semantic recommendation ${index + 1}.`,
+        posterUrl: null as string | null,
+      }));
+
+      mocks.findSemanticMovies.mockResolvedValue(
+        movies.map((selectedMovie, index) => ({
+          movieId: selectedMovie.id,
+          score: 1 - index * 0.01,
+        })),
+      );
+
+      mocks.enrichHybridCandidates.mockImplementation(
+        async (matches: { movieId: string; score: number }[]) =>
+          matches.map((match) => ({
+            movieId: match.movieId,
+            year: movies.find((item) => item.id === match.movieId)!.year,
+            genres: ['Science Fiction', 'Drama'],
+            semanticSimilarity: match.score,
+            structuredAlignment: null,
+            metadataScore: null,
+          })),
+      );
+
+      type PersistedRecommendation = {
+        id: string;
+        movieId: string;
+        order: number;
+        score: number;
+        movie: (typeof movies)[number];
+      };
+
+      let currentPosition = 0;
+      let batchCount = 1;
+      let persistedRecommendations: PersistedRecommendation[] = [];
+
+      mocks.sessionCreate.mockImplementation(
+        async ({
+          data,
+        }: {
+          data: {
+            recommendations: {
+              create: {
+                movieId: string;
+                order: number;
+                score: number;
+              }[];
+            };
+          };
+        }) => {
+          persistedRecommendations = data.recommendations.create.map((item, index) => {
+            const selectedMovie = movies.find((movie) => movie.id === item.movieId);
+
+            if (!selectedMovie) {
+              throw new Error('Unexpected movie identity');
+            }
+
+            return {
+              id: `recommendation-${index}`,
+              movieId: item.movieId,
+              order: item.order,
+              score: item.score,
+              movie: selectedMovie,
+            };
+          });
+
+          return {
+            id: sessionId,
+            currentPosition,
+            batchCount,
+            recommendations: persistedRecommendations,
+          };
+        },
+      );
+
+      mocks.sessionFindUnique.mockImplementation(async () => ({
+        id: sessionId,
+        currentPosition,
+        batchCount,
+        answers: [{ ...sanitizedAnswers }],
+        recommendations: persistedRecommendations,
+      }));
+
+      mocks.sessionUpdateMany.mockImplementation(
+        async ({
+          where,
+          data,
+        }: {
+          where: {
+            currentPosition?: number;
+            batchCount?: number;
+          };
+          data: {
+            currentPosition?: number;
+            batchCount?: number;
+          };
+        }) => {
+          if (
+            (where.currentPosition !== undefined && where.currentPosition !== currentPosition) ||
+            (where.batchCount !== undefined && where.batchCount !== batchCount)
+          ) {
+            return { count: 0 };
+          }
+
+          if (data.currentPosition !== undefined) {
+            currentPosition = data.currentPosition;
+          }
+
+          if (data.batchCount !== undefined) {
+            batchCount = data.batchCount;
+          }
+
+          return { count: 1 };
+        },
+      );
+
+      const created = await request(app).post(endpoint).send(answers);
+
+      expect(created.status).toBe(201);
+      expect(created.body).toMatchObject({
+        batchCount: 1,
+        hasNext: true,
+        canUnlockNextBatch: false,
+      });
+      expect(persistedRecommendations).toHaveLength(30);
+      expect(new Set(persistedRecommendations.map((item) => item.movieId)).size).toBe(30);
+
+      // Finish batch 1 (positions 0 through 9).
+      for (let position = 1; position <= 9; position++) {
+        const response = await request(app).post(`${endpoint}/${sessionId}/next`);
+
+        expect(response.status).toBe(200);
+        expect(currentPosition).toBe(position);
+        expect(response.body.batchCount).toBe(1);
+      }
+
+      const recoveredBatch1 = await request(app).get(`${endpoint}/${sessionId}`);
+
+      expect(recoveredBatch1.body).toMatchObject({
+        batchCount: 1,
+        hasNext: false,
+        canUnlockNextBatch: true,
+      });
+
+      // Unlock batch 2.
+      const unlockedSecond = await request(app).post(`${endpoint}/${sessionId}/batches/next`);
+
+      expect(unlockedSecond.status).toBe(200);
+      expect(unlockedSecond.body).toMatchObject({
+        batchCount: 2,
+        hasNext: true,
+        canUnlockNextBatch: false,
+        recommendation: { movie: { id: movies[10]!.id } },
+      });
+      expect(currentPosition).toBe(10);
+
+      const recoveredBatch2 = await request(app).get(`${endpoint}/${sessionId}`);
+
+      expect(recoveredBatch2.body.batchCount).toBe(2);
+      expect(recoveredBatch2.body.recommendation.movie.id).toBe(movies[10]!.id);
+
+      // Finish batch 2.
+      for (let position = 11; position <= 19; position++) {
+        const response = await request(app).post(`${endpoint}/${sessionId}/next`);
+
+        expect(response.status).toBe(200);
+        expect(currentPosition).toBe(position);
+      }
+
+      const exhaustedBatch2 = await request(app).get(`${endpoint}/${sessionId}`);
+
+      expect(exhaustedBatch2.body).toMatchObject({
+        batchCount: 2,
+        hasNext: false,
+        canUnlockNextBatch: true,
+      });
+
+      // Unlock batch 3.
+      const unlockedThird = await request(app).post(`${endpoint}/${sessionId}/batches/next`);
+
+      expect(unlockedThird.status).toBe(200);
+      expect(unlockedThird.body).toMatchObject({
+        batchCount: 3,
+        hasNext: true,
+        canUnlockNextBatch: false,
+        recommendation: { movie: { id: movies[20]!.id } },
+      });
+
+      // Finish batch 3.
+      for (let position = 21; position <= 29; position++) {
+        const response = await request(app).post(`${endpoint}/${sessionId}/next`);
+
+        expect(response.status).toBe(200);
+        expect(currentPosition).toBe(position);
+      }
+
+      const recoveredFinal = await request(app).get(`${endpoint}/${sessionId}`);
+
+      expect(recoveredFinal.body).toMatchObject({
+        batchCount: 3,
+        hasNext: false,
+        canUnlockNextBatch: false,
+        recommendation: { movie: { id: movies[29]!.id } },
+      });
+
+      const fourthBatch = await request(app).post(`${endpoint}/${sessionId}/batches/next`);
+
+      expect(fourthBatch.status).toBe(409);
+      expect(fourthBatch.body).toEqual({
+        error: 'You have reached the three-batch limit',
+      });
+
+      expect(currentPosition).toBe(29);
+      expect(batchCount).toBe(3);
+
+      // Navigation must reuse the original persisted queue.
+      expect(mocks.generateEmbedding).toHaveBeenCalledOnce();
+      expect(mocks.findSemanticMovies).toHaveBeenCalledOnce();
+      expect(mocks.enrichHybridCandidates).toHaveBeenCalledOnce();
+      expect(mocks.sessionCreate).toHaveBeenCalledOnce();
+      expect(mocks.findBaselineMovies).not.toHaveBeenCalled();
     });
   });
 });

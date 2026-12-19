@@ -5,7 +5,7 @@ import type { HybridRankingCandidate } from './hybrid.ranking.js';
 
 import { normalizeSemanticSimilarity } from './hybrid.scoring.js';
 
-const MAX_CANDIDATES = 50;
+const MAX_CANDIDATES = 90;
 
 /**
  * Validates semantic candidates before accessing PostgreSQL.
@@ -76,7 +76,7 @@ function validateMovieMetadata(movie: {
  * metadata and optional search-profile quality scores.
  *
  * Guarantees:
- * - At most 50 input candidates.
+ * - At most 90 input candidates.
  * - Exactly one Prisma query for nonempty valid input.
  * - No N+1 database lookups.
  * - No embedding or external API calls.

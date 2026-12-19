@@ -563,7 +563,7 @@ describe('Hybrid candidate ranking', () => {
       expect(results).toHaveLength(2);
     });
 
-    it('limits the final queue to ten recommendations', () => {
+    it('selects the top 30 unique recommendations from 90 candidates', () => {
       const candidates = Array.from({ length: HYBRID_MAX_CANDIDATES }, (_, index) =>
         createCandidate(`movie-${index}`, {
           semanticSimilarity: index / HYBRID_MAX_CANDIDATES,
@@ -572,8 +572,16 @@ describe('Hybrid candidate ranking', () => {
 
       const results = rankHybridCandidates(candidates, unrestricted);
 
-      expect(results).toHaveLength(HYBRID_QUEUE_LIMIT);
-      expect(new Set(movieIds(results)).size).toBe(HYBRID_QUEUE_LIMIT);
+      expect(candidates).toHaveLength(90);
+      expect(results).toHaveLength(30);
+      expect(new Set(movieIds(results)).size).toBe(30);
+
+      const expectedIds = candidates
+        .slice(-30)
+        .reverse()
+        .map((candidate) => candidate.movieId);
+
+      expect(movieIds(results)).toEqual(expectedIds);
     });
 
     it('accepts a smaller requested queue limit', () => {
@@ -589,12 +597,32 @@ describe('Hybrid candidate ranking', () => {
   });
 
   describe('Resource boundaries', () => {
+    it('rejects 91 candidates before scoring', () => {
+      const candidates = Array.from({ length: 91 }, (_, index) =>
+        createCandidate(`movie-${index}`),
+      );
+
+      expect(() => rankHybridCandidates(candidates, unrestricted)).toThrow(
+        'Invalid hybrid candidate collection',
+      );
+    });
     it('accepts the maximum candidate collection', () => {
       const candidates = Array.from({ length: HYBRID_MAX_CANDIDATES }, (_, index) =>
         createCandidate(`movie-${index}`),
       );
 
       expect(() => rankHybridCandidates(candidates, unrestricted)).not.toThrow();
+    });
+
+    it('accepts the maximum requested queue limit of 30', () => {
+      const candidates = Array.from({ length: 90 }, (_, index) =>
+        createCandidate(`movie-${index}`),
+      );
+
+      const results = rankHybridCandidates(candidates, unrestricted, 30);
+
+      expect(results).toHaveLength(30);
+      expect(new Set(movieIds(results)).size).toBe(30);
     });
 
     it('rejects candidate collections exceeding the maximum', () => {
@@ -613,7 +641,7 @@ describe('Hybrid candidate ranking', () => {
       ).toThrow('Invalid hybrid candidate collection');
     });
 
-    it.each([0, -1, 11, 1.5, NaN, Infinity, -Infinity])(
+    it.each([0, -1, 31, 1.5, NaN, Infinity, -Infinity])(
       'rejects invalid queue limit %s',
       (limit) => {
         expect(() => rankHybridCandidates([], unrestricted, limit)).toThrow(

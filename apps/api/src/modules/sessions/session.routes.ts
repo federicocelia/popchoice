@@ -4,6 +4,7 @@ import {
   createSessionController,
   getSessionController,
   advanceSessionController,
+  unlockNextBatchController,
 } from './session.controller.js';
 
 import {
@@ -23,5 +24,12 @@ router.post('/', validateJsonContentType, createSessionLimiter, createSessionCon
 router.get('/:sessionId', validateSessionId, sessionRequestLimiter, getSessionController);
 
 router.post('/:sessionId/next', validateSessionId, sessionRequestLimiter, advanceSessionController);
+
+router.post(
+  '/:sessionId/batches/next',
+  validateSessionId,
+  sessionRequestLimiter,
+  unlockNextBatchController,
+);
 
 export default router;

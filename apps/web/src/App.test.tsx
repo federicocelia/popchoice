@@ -9,6 +9,7 @@ import App from './App';
 import {
   createRecommendationSession,
   advanceRecommendationSession,
+  unlockNextRecommendationBatch,
   getRecommendationSession,
   SessionApiError,
 } from './services/session.api';
@@ -22,13 +23,14 @@ vi.mock('./services/session.api', async (importOriginal) => {
     ...actual,
     createRecommendationSession: vi.fn(),
     advanceRecommendationSession: vi.fn(),
+    unlockNextRecommendationBatch: vi.fn(),
     getRecommendationSession: vi.fn(),
   };
 });
 
 const mockedCreateSession = vi.mocked(createRecommendationSession);
 const mockedAdvanceSession = vi.mocked(advanceRecommendationSession);
-
+const mockedUnlockNextBatch = vi.mocked(unlockNextRecommendationBatch);
 const mockedGetSession = vi.mocked(getRecommendationSession);
 
 const validAnswers = {
@@ -52,6 +54,9 @@ const successfulSession: SessionResponseDto = {
     reason: null,
   },
   hasNext: true,
+  batchCount: 1,
+  canUnlockNextBatch: false,
+  answers: validAnswers,
 };
 
 // Creates a promise whose resolution we control.
@@ -97,6 +102,7 @@ describe('PopChoice questionnaire submission', () => {
     sessionStorage.clear();
     mockedCreateSession.mockReset();
     mockedAdvanceSession.mockReset();
+    mockedUnlockNextBatch.mockReset();
     mockedGetSession.mockReset();
   });
 
@@ -186,8 +192,10 @@ describe('PopChoice questionnaire submission', () => {
     await user.click(screen.getByRole('button', { name: /let's go/i }));
 
     expect(screen.getByRole('button', { name: /loading/i })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /loading/i }));
 
     expect(mockedCreateSession).toHaveBeenCalledOnce();
+    expect(mockedUnlockNextBatch).not.toHaveBeenCalled();
 
     deferred.resolve(successfulSession);
 
@@ -487,13 +495,9 @@ describe('PopChoice questionnaire submission', () => {
       'You have reached the end of the recommendation list.',
     );
 
-    const button = screen.getByRole('button', {
-      name: /no more recommendations/i,
-    });
-
-    expect(button).toBeDisabled();
-
-    await user.click(button);
+    expect(screen.getByRole('button', { name: /start again/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /go again/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /get 10 more/i })).not.toBeInTheDocument();
 
     expect(mockedAdvanceSession).toHaveBeenCalledOnce();
   });
@@ -810,5 +814,241 @@ describe('PopChoice questionnaire submission', () => {
         name: /Inception\s*\(2010\)/i,
       }),
     ).toBeInTheDocument();
+  });
+  it('unlocks batch 2 without creating another session or advancing the old queue', async () => {
+    const user = userEvent.setup();
+
+    const exhaustedFirstBatch: SessionResponseDto = {
+      ...successfulSession,
+      hasNext: false,
+      batchCount: 1,
+      canUnlockNextBatch: true,
+    };
+
+    const unlockedSecondBatch: SessionResponseDto = {
+      ...successfulSession,
+      status: 'advanced',
+      batchCount: 2,
+      hasNext: true,
+      canUnlockNextBatch: false,
+      recommendation: {
+        id: 'recommendation-11',
+        movie: {
+          id: 'movie-11',
+          title: 'Arrival',
+          releaseYear: 2016,
+          overview: 'Communication and discovery.',
+          posterUrl: null,
+        },
+        reason: null,
+      },
+    };
+
+    mockedCreateSession.mockResolvedValue(exhaustedFirstBatch);
+    mockedUnlockNextBatch.mockResolvedValue(unlockedSecondBatch);
+
+    render(<App />);
+
+    await fillQuestionnaire(user);
+    await user.click(screen.getByRole('button', { name: /let's go/i }));
+
+    expect(await screen.findByRole('heading', { name: 'Inception (2010)' })).toBeInTheDocument();
+
+    const unlockButton = screen.getByRole('button', { name: /get 10 more/i });
+    await user.click(unlockButton);
+
+    expect(await screen.findByRole('heading', { name: 'Arrival (2016)' })).toBeInTheDocument();
+
+    expect(mockedUnlockNextBatch).toHaveBeenCalledExactlyOnceWith(exhaustedFirstBatch.sessionId);
+
+    expect(mockedCreateSession).toHaveBeenCalledOnce();
+    expect(mockedAdvanceSession).not.toHaveBeenCalled();
+    expect(mockedGetSession).not.toHaveBeenCalled();
+
+    expect(screen.getByRole('button', { name: /go again/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /get 10 more/i })).not.toBeInTheDocument();
+  });
+  it('prevents duplicate batch unlock requests while an unlock is pending', async () => {
+    const user = userEvent.setup();
+
+    const exhaustedFirstBatch: SessionResponseDto = {
+      ...successfulSession,
+      hasNext: false,
+      batchCount: 1,
+      canUnlockNextBatch: true,
+    };
+
+    const unlockedSecondBatch: SessionResponseDto = {
+      ...successfulSession,
+      batchCount: 2,
+      hasNext: true,
+      canUnlockNextBatch: false,
+    };
+
+    const deferred = createDeferred<SessionResponseDto>();
+
+    mockedCreateSession.mockResolvedValue(exhaustedFirstBatch);
+    mockedUnlockNextBatch.mockReturnValue(deferred.promise);
+
+    render(<App />);
+
+    await fillQuestionnaire(user);
+    await user.click(screen.getByRole('button', { name: /let's go/i }));
+
+    const unlockButton = await screen.findByRole('button', {
+      name: /get 10 more/i,
+    });
+
+    await user.click(unlockButton);
+
+    expect(mockedUnlockNextBatch).toHaveBeenCalledExactlyOnceWith(exhaustedFirstBatch.sessionId);
+
+    expect(screen.getByRole('button', { name: /loading/i })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: /loading/i }));
+
+    expect(mockedUnlockNextBatch).toHaveBeenCalledOnce();
+
+    deferred.resolve(unlockedSecondBatch);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /go again/i })).toBeEnabled();
+    });
+
+    expect(mockedUnlockNextBatch).toHaveBeenCalledOnce();
+    expect(mockedCreateSession).toHaveBeenCalledOnce();
+    expect(mockedAdvanceSession).not.toHaveBeenCalled();
+  });
+
+  it('recovers the latest session after a batch unlock conflict', async () => {
+    const user = userEvent.setup();
+
+    const exhaustedFirstBatch: SessionResponseDto = {
+      ...successfulSession,
+      hasNext: false,
+      batchCount: 1,
+      canUnlockNextBatch: true,
+    };
+
+    const recoveredSecondBatch: SessionResponseDto = {
+      ...successfulSession,
+      status: 'recovered',
+      batchCount: 2,
+      hasNext: true,
+      canUnlockNextBatch: false,
+      recommendation: {
+        id: 'recommendation-11',
+        movie: {
+          id: 'movie-11',
+          title: 'Arrival',
+          releaseYear: 2016,
+          overview: 'Communication and discovery.',
+          posterUrl: null,
+        },
+        reason: null,
+      },
+    };
+
+    mockedCreateSession.mockResolvedValue(exhaustedFirstBatch);
+
+    mockedUnlockNextBatch.mockRejectedValue(
+      new SessionApiError('Session changed. Recover the session and try again.', 409),
+    );
+
+    mockedGetSession.mockResolvedValue(recoveredSecondBatch);
+
+    render(<App />);
+
+    await fillQuestionnaire(user);
+    await user.click(screen.getByRole('button', { name: /let's go/i }));
+
+    expect(await screen.findByRole('heading', { name: 'Inception (2010)' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /get 10 more/i }));
+
+    expect(await screen.findByRole('heading', { name: 'Arrival (2016)' })).toBeInTheDocument();
+
+    expect(mockedUnlockNextBatch).toHaveBeenCalledExactlyOnceWith(exhaustedFirstBatch.sessionId);
+
+    expect(mockedGetSession).toHaveBeenCalledExactlyOnceWith(exhaustedFirstBatch.sessionId);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your recommendation session has been updated.',
+    );
+
+    expect(screen.getByRole('button', { name: /go again/i })).toBeEnabled();
+
+    expect(mockedCreateSession).toHaveBeenCalledOnce();
+    expect(mockedAdvanceSession).not.toHaveBeenCalled();
+  });
+
+  it('refines previous answers and replaces the session only after successful creation', async () => {
+    const user = userEvent.setup();
+
+    const completedSession: SessionResponseDto = {
+      ...successfulSession,
+      sessionId: 'original-session',
+      batchCount: 3,
+      hasNext: false,
+      canUnlockNextBatch: false,
+    };
+
+    const replacementSession: SessionResponseDto = {
+      ...successfulSession,
+      sessionId: 'replacement-session',
+      batchCount: 1,
+      hasNext: true,
+      canUnlockNextBatch: false,
+      recommendation: {
+        id: 'replacement-recommendation',
+        movie: {
+          id: 'replacement-movie',
+          title: 'Arrival',
+          releaseYear: 2016,
+          overview: 'Communication and discovery.',
+          posterUrl: null,
+        },
+        reason: null,
+      },
+    };
+
+    mockedCreateSession
+      .mockResolvedValueOnce(completedSession)
+      .mockResolvedValueOnce(replacementSession);
+
+    render(<App />);
+
+    await fillQuestionnaire(user);
+    await user.click(screen.getByRole('button', { name: /let's go/i }));
+
+    expect(await screen.findByRole('heading', { name: 'Inception (2010)' })).toBeInTheDocument();
+    expect(sessionStorage.getItem('popchoice-session-id')).toBe('original-session');
+
+    await user.click(screen.getByRole('button', { name: /refine answers/i }));
+
+    const moodInput = screen.getByRole('textbox', {
+      name: /something serious/i,
+    });
+
+    expect(moodInput).toHaveValue(validAnswers.moodPreference);
+    expect(sessionStorage.getItem('popchoice-session-id')).toBe('original-session');
+
+    await user.clear(moodInput);
+    await user.type(moodInput, 'Something thoughtful and emotional');
+
+    await user.click(screen.getByRole('button', { name: /let's go/i }));
+
+    expect(await screen.findByRole('heading', { name: 'Arrival (2016)' })).toBeInTheDocument();
+
+    expect(mockedCreateSession).toHaveBeenCalledTimes(2);
+    expect(mockedCreateSession).toHaveBeenLastCalledWith({
+      ...validAnswers,
+      moodPreference: 'Something thoughtful and emotional',
+    });
+
+    expect(sessionStorage.getItem('popchoice-session-id')).toBe('replacement-session');
+
+    expect(mockedAdvanceSession).not.toHaveBeenCalled();
+    expect(mockedUnlockNextBatch).not.toHaveBeenCalled();
   });
 });

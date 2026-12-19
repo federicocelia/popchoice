@@ -8,16 +8,24 @@ import styles from './RecommendationPage.module.css';
 interface RecommendationPageProps {
   movie: MovieDto;
   onGoAgain: () => void;
+  onUnlockNextBatch: () => void;
+  onStartAgain: () => void;
   isAdvancing: boolean;
   hasNext: boolean;
+  batchCount: number;
+  canUnlockNextBatch: boolean;
   error: string | null;
 }
 
 export default function RecommendationPage({
   movie,
   onGoAgain,
+  onUnlockNextBatch,
+  onStartAgain,
   isAdvancing,
   hasNext,
+  batchCount,
+  canUnlockNextBatch,
   error,
 }: RecommendationPageProps) {
   const [failedPosterUrl, setFailedPosterUrl] = useState<string | null>(null);
@@ -62,13 +70,23 @@ export default function RecommendationPage({
         {error && <ErrorState message={error} />}
 
         <div className={styles.actions}>
-          <PrimaryButton
-            onClick={onGoAgain}
-            disabled={!hasNext || isAdvancing}
-            isLoading={isAdvancing}
-          >
-            {hasNext ? 'Go Again' : 'No More Recommendations'}
-          </PrimaryButton>
+          {hasNext ? (
+            <PrimaryButton onClick={onGoAgain} disabled={isAdvancing} isLoading={isAdvancing}>
+              Go Again
+            </PrimaryButton>
+          ) : canUnlockNextBatch ? (
+            <PrimaryButton
+              onClick={onUnlockNextBatch}
+              disabled={isAdvancing}
+              isLoading={isAdvancing}
+            >
+              Get 10 More
+            </PrimaryButton>
+          ) : (
+            <PrimaryButton onClick={onStartAgain} disabled={isAdvancing}>
+              {batchCount === 3 ? 'Refine Answers' : 'Start Again'}
+            </PrimaryButton>
+          )}
         </div>
       </div>
     </main>

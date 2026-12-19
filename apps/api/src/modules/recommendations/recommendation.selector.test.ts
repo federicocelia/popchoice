@@ -149,14 +149,14 @@ describe('Recommendation selector', () => {
       expect(mocks.generateQueryEmbedding).toHaveBeenCalledExactlyOnceWith(answers);
       expect(mocks.findSemanticMovies).toHaveBeenCalledExactlyOnceWith(
         queryEmbedding,
-        50,
+        90,
         constraints,
       );
       expect(mocks.enrichHybridCandidates).toHaveBeenCalledExactlyOnceWith(semanticMovies);
       expect(mocks.rankHybridCandidates).toHaveBeenCalledExactlyOnceWith(
         enrichedCandidates,
         constraints,
-        10,
+        30,
       );
     });
 
@@ -207,7 +207,7 @@ describe('Recommendation selector', () => {
       expect(result).toEqual(baselineMovies);
 
       expect(mocks.withFallbackAdmission).toHaveBeenCalledOnce();
-      expect(mocks.findBaselineMovies).toHaveBeenCalledExactlyOnceWith(constraints, 10);
+      expect(mocks.findBaselineMovies).toHaveBeenCalledExactlyOnceWith(constraints, 30);
     });
 
     it('does not continue semantic retrieval after recoverable embedding failure', async () => {
@@ -250,7 +250,7 @@ describe('Recommendation selector', () => {
 
       await selectRecommendations(answers, restricted);
 
-      expect(mocks.findBaselineMovies).toHaveBeenCalledExactlyOnceWith(restricted, 10);
+      expect(mocks.findBaselineMovies).toHaveBeenCalledExactlyOnceWith(restricted, 30);
     });
   });
 
@@ -442,9 +442,9 @@ describe('Recommendation selector', () => {
         'Invalid recommendation queue',
       );
     });
-    it('rejects semantic providers returning more than ten recommendations', async () => {
+    it('rejects semantic ranking results exceeding 30 recommendations', async () => {
       mocks.rankHybridCandidates.mockReturnValue(
-        Array.from({ length: 11 }, (_, index) => ({
+        Array.from({ length: 31 }, (_, index) => ({
           movieId: `movie-${index}`,
           score: 0.8,
           components: {
@@ -463,11 +463,11 @@ describe('Recommendation selector', () => {
       expect(mocks.withFallbackAdmission).not.toHaveBeenCalled();
     });
 
-    it('rejects baseline providers returning more than ten recommendations', async () => {
+    it('rejects baseline providers returning more than 30 recommendations', async () => {
       mocks.generateQueryEmbedding.mockRejectedValue(recoverableEmbeddingFailure());
 
       mocks.findBaselineMovies.mockResolvedValue(
-        Array.from({ length: 11 }, (_, index) => ({
+        Array.from({ length: 31 }, (_, index) => ({
           movieId: `baseline-${index}`,
           score: 0.8,
         })),
@@ -480,16 +480,16 @@ describe('Recommendation selector', () => {
       expect(mocks.findBaselineMovies).toHaveBeenCalledOnce();
       expect(mocks.withFallbackAdmission).toHaveBeenCalledOnce();
     });
-    it('passes a maximum queue limit of ten to both ranking paths', async () => {
+    it('passes a maximum queue limit of thirty to both ranking paths', async () => {
       await selectRecommendations(answers, constraints);
 
-      expect(mocks.rankHybridCandidates).toHaveBeenCalledWith(enrichedCandidates, constraints, 10);
+      expect(mocks.rankHybridCandidates).toHaveBeenCalledWith(enrichedCandidates, constraints, 30);
 
       mocks.generateQueryEmbedding.mockRejectedValue(recoverableEmbeddingFailure());
 
       await selectRecommendations(answers, constraints);
 
-      expect(mocks.findBaselineMovies).toHaveBeenCalledWith(constraints, 10);
+      expect(mocks.findBaselineMovies).toHaveBeenCalledWith(constraints, 30);
     });
 
     it('does not perform baseline retrieval when semantic ranking succeeds', async () => {

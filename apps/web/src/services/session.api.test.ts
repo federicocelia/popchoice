@@ -6,6 +6,7 @@ import {
   createRecommendationSession,
   getRecommendationSession,
   advanceRecommendationSession,
+  unlockNextRecommendationBatch,
   SessionApiError,
 } from './session.api';
 
@@ -30,6 +31,13 @@ const session: SessionResponseDto = {
     reason: null,
   },
   hasNext: true,
+  batchCount: 1,
+  canUnlockNextBatch: false,
+  answers: {
+    favoriteMovieAndWhy: 'Interstellar',
+    releasePreference: 'New',
+    moodPreference: 'Exciting',
+  },
 };
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -239,5 +247,59 @@ describe('Session API client', () => {
     );
 
     await expect(getRecommendationSession('session-123')).rejects.toThrow();
+  });
+  describe('unlockNextRecommendationBatch', () => {
+    it('unlocks the next batch using POST', async () => {
+      const unlockedSession = {
+        ...session,
+        batchCount: 2,
+        canUnlockNextBatch: false,
+      };
+
+      fetchMock.mockResolvedValue(mockJsonResponse(unlockedSession));
+
+      const result = await unlockNextRecommendationBatch('session-123');
+
+      expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+        '/api/v1/recommendation-sessions/session-123/batches/next',
+        { method: 'POST' },
+      );
+
+      expect(result).toEqual(unlockedSession);
+    });
+
+    it('encodes the session ID in the batch URL', async () => {
+      fetchMock.mockResolvedValue(mockJsonResponse(session));
+
+      await unlockNextRecommendationBatch('session/with spaces');
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/v1/recommendation-sessions/session%2Fwith%20spaces/batches/next',
+        { method: 'POST' },
+      );
+    });
+
+    it('preserves HTTP 409 when the current batch is not exhausted', async () => {
+      fetchMock.mockResolvedValue(
+        mockJsonResponse({ error: 'Finish the current batch before requesting more movies' }, 409),
+      );
+
+      await expect(unlockNextRecommendationBatch('session-123')).rejects.toMatchObject({
+        name: 'SessionApiError',
+        status: 409,
+        message: 'Finish the current batch before requesting more movies',
+      });
+    });
+
+    it('rejects an invalid successful batch response', async () => {
+      fetchMock.mockResolvedValue(
+        mockJsonResponse({
+          ...session,
+          batchCount: 4,
+        }),
+      );
+
+      await expect(unlockNextRecommendationBatch('session-123')).rejects.toThrow();
+    });
   });
 });

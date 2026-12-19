@@ -68,3 +68,14 @@ export async function advanceRecommendationSession(sessionId: string): Promise<S
 
   return handleResponse(response);
 }
+
+// POST: Unlock the next batch of 10 recommendations
+export async function unlockNextRecommendationBatch(
+  sessionId: string,
+): Promise<SessionResponseDto> {
+  const response = await fetch(`${API_BASE}/${encodeURIComponent(sessionId)}/batches/next`, {
+    method: 'POST',
+  });
+
+  return handleResponse(response);
+}

@@ -22,6 +22,72 @@ type AdvanceSessionResult =
       status: 'conflict';
     };
 
+type UnlockBatchResult =
+  | { status: 'success'; data: SessionResponseDto }
+  | { status: 'not_found' }
+  | { status: 'not_exhausted' }
+  | { status: 'limit_reached' }
+  | { status: 'no_more_movies' }
+  | { status: 'conflict' };
+
+const BATCH_SIZE = 10;
+const MAX_BATCHES = 3;
+
+type StoredAnswers = {
+  favoriteMovieAndWhy: string;
+  releasePreference: string;
+  moodPreference: string;
+};
+
+function getStoredAnswers(answers: StoredAnswers[]): Answer {
+  if (answers.length !== 1) {
+    throw new Error('Expected exactly one questionnaire answer record per session');
+  }
+
+  const answer = answers[0];
+
+  if (!answer) {
+    throw new Error('Questionnaire answer record is missing');
+  }
+
+  return {
+    favoriteMovieAndWhy: answer.favoriteMovieAndWhy,
+    releasePreference: answer.releasePreference,
+    moodPreference: answer.moodPreference,
+  };
+}
+
+type OrderedRecommendation = {
+  order: number;
+};
+
+function getBatchAvailability(
+  recommendations: readonly OrderedRecommendation[],
+  currentPosition: number,
+  batchCount: number,
+) {
+  const unlockedEnd = batchCount * BATCH_SIZE;
+
+  const hasNext = recommendations.some(
+    (recommendation) =>
+      recommendation.order > currentPosition && recommendation.order < unlockedEnd,
+  );
+
+  const canUnlockNextBatch =
+    batchCount < MAX_BATCHES &&
+    !hasNext &&
+    recommendations.some(
+      (recommendation) =>
+        recommendation.order >= unlockedEnd && recommendation.order < (batchCount + 1) * BATCH_SIZE,
+    );
+
+  return {
+    batchCount,
+    hasNext,
+    canUnlockNextBatch,
+  };
+}
+
 export async function createSession(answers: Answer): Promise<SessionResponseDto> {
   // 1. Validate the questionnaire.
   const validatedAnswers = answerSchema.parse(answers);
@@ -81,6 +147,12 @@ export async function createSession(answers: Answer): Promise<SessionResponseDto
     sessionId: session.id,
     status: 'created',
 
+    answers: {
+      favoriteMovieAndWhy: validatedAnswers.favoriteMovieAndWhy,
+      releasePreference: validatedAnswers.releasePreference,
+      moodPreference: validatedAnswers.moodPreference,
+    },
+
     recommendation: firstRecommendation
       ? {
           id: firstRecommendation.movie.id,
@@ -95,7 +167,7 @@ export async function createSession(answers: Answer): Promise<SessionResponseDto
         }
       : null,
 
-    hasNext: session.recommendations.length > 1,
+    ...getBatchAvailability(session.recommendations, 0, session.batchCount),
   };
 }
 
@@ -106,6 +178,7 @@ export async function getSessionById(sessionId: string): Promise<SessionResponse
     },
 
     include: {
+      answers: true,
       recommendations: {
         include: {
           movie: true,
@@ -129,6 +202,8 @@ export async function getSessionById(sessionId: string): Promise<SessionResponse
     sessionId: session.id,
     status: 'recovered',
 
+    answers: getStoredAnswers(session.answers),
+
     recommendation: currentRecommendation
       ? {
           id: currentRecommendation.movie.id,
@@ -143,9 +218,7 @@ export async function getSessionById(sessionId: string): Promise<SessionResponse
         }
       : null,
 
-    hasNext: session.recommendations.some(
-      (recommendation) => recommendation.order > session.currentPosition,
-    ),
+    ...getBatchAvailability(session.recommendations, session.currentPosition, session.batchCount),
   };
 }
 
@@ -157,6 +230,7 @@ export async function advanceSession(sessionId: string): Promise<AdvanceSessionR
       },
 
       include: {
+        answers: true,
         recommendations: {
           include: {
             movie: true,
@@ -175,7 +249,9 @@ export async function advanceSession(sessionId: string): Promise<AdvanceSessionR
     }
 
     const nextRecommendation = session.recommendations.find(
-      (recommendation) => recommendation.order > session.currentPosition,
+      (recommendation) =>
+        recommendation.order > session.currentPosition &&
+        recommendation.order < session.batchCount * 10,
     );
 
     if (!nextRecommendation) {
@@ -188,6 +264,7 @@ export async function advanceSession(sessionId: string): Promise<AdvanceSessionR
       where: {
         id: sessionId,
         currentPosition: session.currentPosition,
+        batchCount: session.batchCount,
       },
       data: {
         currentPosition: nextRecommendation.order,
@@ -200,15 +277,13 @@ export async function advanceSession(sessionId: string): Promise<AdvanceSessionR
       };
     }
 
-    const hasNext = session.recommendations.some(
-      (recommendation) => recommendation.order > nextRecommendation.order,
-    );
-
     return {
       status: 'success',
       data: {
         sessionId: session.id,
         status: 'advanced',
+
+        answers: getStoredAnswers(session.answers),
 
         recommendation: {
           id: nextRecommendation.movie.id,
@@ -222,7 +297,104 @@ export async function advanceSession(sessionId: string): Promise<AdvanceSessionR
           reason: null,
         },
 
-        hasNext,
+        ...getBatchAvailability(
+          session.recommendations,
+          nextRecommendation.order,
+          session.batchCount,
+        ),
+      },
+    };
+  });
+}
+
+export async function unlockNextBatch(sessionId: string): Promise<UnlockBatchResult> {
+  return prisma.$transaction(async (tx) => {
+    const session = await tx.recommendationSession.findUnique({
+      where: {
+        id: sessionId,
+      },
+      include: {
+        answers: true,
+        recommendations: {
+          include: {
+            movie: true,
+          },
+          orderBy: {
+            order: 'asc',
+          },
+        },
+      },
+    });
+
+    if (!session) {
+      return { status: 'not_found' };
+    }
+
+    if (session.batchCount >= 3) {
+      return { status: 'limit_reached' };
+    }
+
+    const currentBatchEnd = session.batchCount * 10 - 1;
+
+    const remainingVisible = session.recommendations.some(
+      (recommendation) =>
+        recommendation.order > session.currentPosition && recommendation.order <= currentBatchEnd,
+    );
+
+    if (remainingVisible) {
+      return { status: 'not_exhausted' };
+    }
+
+    const nextRecommendation = session.recommendations.find(
+      (recommendation) =>
+        recommendation.order >= session.batchCount * 10 &&
+        recommendation.order < (session.batchCount + 1) * 10,
+    );
+
+    if (!nextRecommendation) {
+      return { status: 'no_more_movies' };
+    }
+
+    const updated = await tx.recommendationSession.updateMany({
+      where: {
+        id: sessionId,
+        currentPosition: session.currentPosition,
+        batchCount: session.batchCount,
+      },
+      data: {
+        batchCount: session.batchCount + 1,
+        currentPosition: nextRecommendation.order,
+      },
+    });
+
+    if (updated.count === 0) {
+      return { status: 'conflict' };
+    }
+
+    return {
+      status: 'success',
+      data: {
+        sessionId: session.id,
+        status: 'advanced',
+
+        answers: getStoredAnswers(session.answers),
+
+        recommendation: {
+          id: nextRecommendation.movie.id,
+          movie: {
+            id: nextRecommendation.movie.id,
+            title: nextRecommendation.movie.title,
+            releaseYear: nextRecommendation.movie.year,
+            overview: nextRecommendation.movie.description,
+            posterUrl: nextRecommendation.movie.posterUrl,
+          },
+          reason: null,
+        },
+        ...getBatchAvailability(
+          session.recommendations,
+          nextRecommendation.order,
+          session.batchCount + 1,
+        ),
       },
     };
   });

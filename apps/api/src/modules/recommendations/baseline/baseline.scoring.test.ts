@@ -348,14 +348,33 @@ describe('Baseline scoring', () => {
   });
 
   describe('Resource boundaries', () => {
-    it('limits the final queue to ten movies', () => {
+    it('accepts the maximum requested queue limit of 30', () => {
+      const movies = Array.from({ length: 100 }, (_, index) => createMovie(`movie-${index}`));
+
+      const result = rankBaselineMovies(movies, unrestricted, 30);
+
+      expect(result).toHaveLength(30);
+      expect(new Set(result.map((item) => item.movieId)).size).toBe(30);
+    });
+    it('selects the top 30 unique movies from 100 candidates', () => {
       const movies = Array.from({ length: BASELINE_MAX_CANDIDATES }, (_, index) =>
-        createMovie(`movie-${index}`),
+        createMovie(`movie-${index}`, {
+          rating: index / 10,
+        }),
       );
 
       const result = rankBaselineMovies(movies, unrestricted);
 
-      expect(result).toHaveLength(BASELINE_QUEUE_LIMIT);
+      expect(movies).toHaveLength(100);
+      expect(result).toHaveLength(30);
+      expect(new Set(result.map((item) => item.movieId)).size).toBe(30);
+
+      const expectedIds = movies
+        .slice(-30)
+        .reverse()
+        .map((movie) => movie.id);
+
+      expect(result.map((item) => item.movieId)).toEqual(expectedIds);
     });
 
     it('accepts the maximum candidate collection', () => {
@@ -382,7 +401,7 @@ describe('Baseline scoring', () => {
       );
     });
 
-    it.each([0, -1, 11, 1.5, NaN, Infinity, -Infinity])(
+    it.each([0, -1, 31, 1.5, NaN, Infinity, -Infinity])(
       'rejects invalid queue limit %s',
       (limit) => {
         expect(() => rankBaselineMovies([], unrestricted, limit)).toThrow(

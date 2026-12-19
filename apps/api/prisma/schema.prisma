@@ -37,8 +37,9 @@ model Movie {
 model RecommendationSession {
   id              String   @id @default(cuid())
   createdAt       DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
   currentPosition Int      @default(0)
-
+  batchCount      Int      @default(1)
   answers         SessionAnswer[]
   recommendations SessionRecommendation[]
 }

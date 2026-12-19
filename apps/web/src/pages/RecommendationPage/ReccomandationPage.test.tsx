@@ -19,12 +19,18 @@ function renderRecommendation(
   overrides: Partial<React.ComponentProps<typeof RecommendationPage>> = {},
 ) {
   const onGoAgain = vi.fn();
+  const onUnlockNextBatch = vi.fn();
+  const onStartAgain = vi.fn();
 
   const props = {
     movie,
     onGoAgain,
+    onUnlockNextBatch,
+    onStartAgain,
     isAdvancing: false,
     hasNext: true,
+    batchCount: 1,
+    canUnlockNextBatch: false,
     error: null,
     ...overrides,
   };
@@ -34,6 +40,8 @@ function renderRecommendation(
   return {
     ...result,
     onGoAgain,
+    onUnlockNextBatch,
+    onStartAgain,
     props,
   };
 }
@@ -56,19 +64,50 @@ describe('RecommendationPage', () => {
     expect(onGoAgain).toHaveBeenCalledOnce();
   });
 
-  it('prevents advancement when the queue is exhausted', async () => {
+  it('offers restart instead of advancement when no more movies are available', async () => {
     const user = userEvent.setup();
-    const { onGoAgain } = renderRecommendation({ hasNext: false });
 
-    const button = screen.getByRole('button', {
-      name: /no more recommendations/i,
+    const { onGoAgain, onUnlockNextBatch, onStartAgain } = renderRecommendation({
+      hasNext: false,
+      batchCount: 1,
+      canUnlockNextBatch: false,
     });
 
-    expect(button).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /go again/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /get 10 more/i })).not.toBeInTheDocument();
 
-    await user.click(button);
+    const restartButton = screen.getByRole('button', { name: /start again/i });
 
+    expect(restartButton).toBeEnabled();
+
+    await user.click(restartButton);
+
+    expect(onStartAgain).toHaveBeenCalledOnce();
     expect(onGoAgain).not.toHaveBeenCalled();
+    expect(onUnlockNextBatch).not.toHaveBeenCalled();
+  });
+
+  it('offers the next batch when the current batch is exhausted', async () => {
+    const user = userEvent.setup();
+
+    const { onGoAgain, onUnlockNextBatch, onStartAgain } = renderRecommendation({
+      hasNext: false,
+      batchCount: 1,
+      canUnlockNextBatch: true,
+    });
+
+    expect(screen.queryByRole('button', { name: /go again/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /start again/i })).not.toBeInTheDocument();
+
+    const unlockButton = screen.getByRole('button', { name: /get 10 more/i });
+
+    expect(unlockButton).toBeEnabled();
+
+    await user.click(unlockButton);
+
+    expect(onUnlockNextBatch).toHaveBeenCalledOnce();
+    expect(onGoAgain).not.toHaveBeenCalled();
+    expect(onStartAgain).not.toHaveBeenCalled();
   });
 
   it('prevents advancement while a request is pending', async () => {
@@ -113,12 +152,20 @@ describe('RecommendationPage', () => {
     expect(screen.queryByRole('heading', { name: 'Inception (2010)' })).not.toBeInTheDocument();
   });
 
-  it('disables further advancement when the final movie is displayed', () => {
-    renderRecommendation({ hasNext: false });
+  it('preserves the final movie and offers refinement after batch three', () => {
+    const { onGoAgain } = renderRecommendation({
+      hasNext: false,
+      batchCount: 3,
+      canUnlockNextBatch: false,
+    });
 
     expect(screen.getByRole('heading', { name: 'Inception (2010)' })).toBeInTheDocument();
 
-    expect(screen.getByRole('button', { name: /no more recommendations/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /refine answers/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /go again/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /get 10 more/i })).not.toBeInTheDocument();
+
+    expect(onGoAgain).not.toHaveBeenCalled();
   });
 
   it('renders an available poster with accessible alt text', () => {

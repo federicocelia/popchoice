@@ -53,6 +53,13 @@ const recoveredSession: SessionResponseDto = {
   },
 
   hasNext: true,
+  batchCount: 1,
+  canUnlockNextBatch: false,
+  answers: {
+    favoriteMovieAndWhy: 'Interstellar because I love science fiction',
+    releasePreference: 'Recent movies',
+    moodPreference: 'Something exciting',
+  },
 };
 
 function createDeferred<T>() {
@@ -142,6 +149,54 @@ describe('useSessionRecovery', () => {
       expect(result.current.recoveredSession?.hasNext).toBe(true);
 
       expect(getStoredSessionId()).toBe(SESSION_ID);
+    });
+
+    it('preserves an unlocked second batch after recovery', async () => {
+      saveSessionId(SESSION_ID);
+
+      const secondBatchSession: SessionResponseDto = {
+        ...recoveredSession,
+        batchCount: 2,
+        hasNext: true,
+        canUnlockNextBatch: false,
+        recommendation: {
+          ...recoveredSession.recommendation!,
+          id: 'recommendation-11',
+          movie: {
+            ...recoveredSession.recommendation!.movie,
+            id: 'movie-11',
+            title: 'Arrival',
+          },
+        },
+      };
+
+      mockedGetSession.mockResolvedValue(secondBatchSession);
+
+      const { result } = renderHook(() => useSessionRecovery());
+
+      await waitFor(() => {
+        expect(result.current.recoveryStatus).toBe('ready');
+      });
+
+      expect(result.current.recoveredSession).toEqual(secondBatchSession);
+
+      expect(result.current.recoveredSession).toMatchObject({
+        batchCount: 2,
+        hasNext: true,
+        canUnlockNextBatch: false,
+        recommendation: {
+          id: 'recommendation-11',
+          movie: {
+            id: 'movie-11',
+            title: 'Arrival',
+          },
+        },
+      });
+
+      expect(getStoredSessionId()).toBe(SESSION_ID);
+      expect(mockedGetSession).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
+      expect(mockedCreateSession).not.toHaveBeenCalled();
+      expect(mockedAdvanceSession).not.toHaveBeenCalled();
     });
 
     it('does not create or advance a session during recovery', async () => {

@@ -9,8 +9,8 @@ import {
   type HybridScoreComponents,
 } from './hybrid.scoring.js';
 
-export const HYBRID_MAX_CANDIDATES = 50;
-export const HYBRID_QUEUE_LIMIT = 10;
+export const HYBRID_MAX_CANDIDATES = 90;
+export const HYBRID_QUEUE_LIMIT = 30;
 
 export type HybridRankingCandidate = {
   movieId: string;

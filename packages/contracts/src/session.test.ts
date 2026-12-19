@@ -16,6 +16,13 @@ const validSession = {
     reason: null,
   },
   hasNext: true,
+  batchCount: 1,
+  canUnlockNextBatch: false,
+  answers: {
+    favoriteMovieAndWhy: 'Interstellar because I love science fiction',
+    releasePreference: 'Recent movies',
+    moodPreference: 'Something exciting',
+  },
 };
 
 function withMovie(overrides: Record<string, unknown>) {
@@ -145,5 +152,48 @@ describe('Session response contract', () => {
         status: undefined,
       }).success,
     ).toBe(false);
+  });
+  describe('batch response fields', () => {
+    it.each([1, 2, 3])('accepts batchCount %i', (batchCount) => {
+      expect(
+        sessionResponseSchema.safeParse({
+          ...validSession,
+          batchCount,
+        }).success,
+      ).toBe(true);
+    });
+
+    it.each([0, -1, 4, 1.5, '2', null, undefined])(
+      'rejects invalid batchCount: %j',
+      (batchCount) => {
+        expect(
+          sessionResponseSchema.safeParse({
+            ...validSession,
+            batchCount,
+          }).success,
+        ).toBe(false);
+      },
+    );
+
+    it.each([true, false])('accepts canUnlockNextBatch %j', (canUnlockNextBatch) => {
+      expect(
+        sessionResponseSchema.safeParse({
+          ...validSession,
+          canUnlockNextBatch,
+        }).success,
+      ).toBe(true);
+    });
+
+    it.each(['true', 1, 0, null, undefined])(
+      'rejects invalid canUnlockNextBatch: %j',
+      (canUnlockNextBatch) => {
+        expect(
+          sessionResponseSchema.safeParse({
+            ...validSession,
+            canUnlockNextBatch,
+          }).success,
+        ).toBe(false);
+      },
+    );
   });
 });

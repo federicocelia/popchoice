@@ -243,13 +243,13 @@ describe('findSemanticMovies', () => {
       expect(values).toContain(10);
     });
 
-    it('limits the default retrieval to 50 candidates', async () => {
+    it('limits the default retrieval to 90 candidates', async () => {
       await findSemanticMovies(query);
 
       const { sql, values } = inspectSql();
 
       expect(sql).toMatch(/LIMIT\s+\?/i);
-      expect(values).toContain(50);
+      expect(values).toContain(90);
     });
 
     it('orders candidates by distance before applying the limit', async () => {
@@ -287,13 +287,12 @@ describe('findSemanticMovies', () => {
 
       expect(sql).toContain('ORDER BY ranked.distance ASC, ranked."movieId" ASC');
     });
-    it.each([0, -1, 51, 1.5, NaN, Infinity, -Infinity])(
+    it.each([0, -1, 91, 1.5, NaN, Infinity, -Infinity])(
       'rejects invalid limit %s',
       async (limit) => {
         await expect(findSemanticMovies(query, limit)).rejects.toThrow(
           'Invalid semantic retrieval limit',
         );
-
         expect(mocks.queryRaw).not.toHaveBeenCalled();
       },
     );
@@ -321,11 +320,16 @@ describe('findSemanticMovies', () => {
       expect(values).toContain(1);
     });
 
-    it('accepts the maximum limit of 50', async () => {
-      const result = await findSemanticMovies(query, 50);
+    it('accepts the maximum limit of 90', async () => {
+      const result = await findSemanticMovies(query, 90);
 
       expect(result).toHaveLength(3);
       expect(mocks.queryRaw).toHaveBeenCalledOnce();
+
+      const { sql, values } = inspectSql();
+
+      expect(sql).toMatch(/LIMIT\s+\?/i);
+      expect(values).toContain(90);
     });
 
     it('uses the default retrieval limit', async () => {

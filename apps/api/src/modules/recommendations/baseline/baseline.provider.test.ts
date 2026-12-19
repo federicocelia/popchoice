@@ -373,7 +373,7 @@ describe('Baseline recommendation provider', () => {
       expect(result).toHaveLength(2);
     });
 
-    it('limits the final queue to ten recommendations', async () => {
+    it('limits the final queue to thirty recommendations', async () => {
       mocks.retrieveBaselineCandidates.mockResolvedValue(
         Array.from({ length: BASELINE_MAX_CANDIDATES }, (_, index) =>
           createMovie(`movie-${index}`),
@@ -394,7 +394,7 @@ describe('Baseline recommendation provider', () => {
   });
 
   describe('Runtime validation', () => {
-    it.each([0, -1, 11, 1.5, NaN, Infinity, -Infinity])(
+    it.each([0, -1, 31, 1.5, NaN, Infinity, -Infinity])(
       'rejects invalid queue limit %s',
       async (limit) => {
         await expect(findBaselineMovies(unrestricted, limit)).rejects.toThrow(

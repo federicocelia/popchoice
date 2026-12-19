@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { answerSchema } from './answer.js';
 
 // Movie information returned by the API.
 // Poster metadata is optional in the catalogue, but always
@@ -27,7 +28,18 @@ export const sessionResponseSchema = z.object({
   sessionId: z.string().min(1),
   status: z.string().min(1),
   recommendation: recommendationSchema.nullable(),
+
+  answers: answerSchema,
+
+  // True when another movie is available in the unlocked batch.
   hasNext: z.boolean(),
+
+  // Number of batches currently unlocked (1, 2, or 3).
+  batchCount: z.number().int().min(1).max(3),
+
+  // True only when the current batch is exhausted and
+  // another persisted batch can be unlocked.
+  canUnlockNextBatch: z.boolean(),
 });
 
 export type SessionResponseDto = z.infer<typeof sessionResponseSchema>;

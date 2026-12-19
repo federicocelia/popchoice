@@ -28,12 +28,14 @@ const serviceMocks = vi.hoisted(() => ({
   createSession: vi.fn(),
   getSessionById: vi.fn(),
   advanceSession: vi.fn(),
+  unlockNextBatch: vi.fn(),
 }));
 
 vi.mock('./session.service.js', () => ({
   createSession: serviceMocks.createSession,
   getSessionById: serviceMocks.getSessionById,
   advanceSession: serviceMocks.advanceSession,
+  unlockNextBatch: serviceMocks.unlockNextBatch,
 }));
 
 vi.mock('../../middleware/session-rate-limit.middleware.js', () => ({
@@ -49,6 +51,7 @@ describe('Session API', () => {
   const sessionId = 'session-123';
   const sessionEndpoint = `${endpoint}/${sessionId}`;
   const nextEndpoint = `${sessionEndpoint}/next`;
+  const batchEndpoint = `${sessionEndpoint}/batches/next`;
 
   const validAnswers = {
     favoriteMovieAndWhy: 'Interstellar because I love science fiction',
@@ -75,6 +78,13 @@ describe('Session API', () => {
     status: 'created',
     recommendation,
     hasNext: true,
+    batchCount: 1,
+    canUnlockNextBatch: false,
+    answers: {
+      favoriteMovieAndWhy: validAnswers.favoriteMovieAndWhy,
+      releasePreference: validAnswers.releasePreference,
+      moodPreference: validAnswers.moodPreference,
+    },
   };
 
   const recoveredSession = {
@@ -781,5 +791,142 @@ describe('Session API', () => {
         expect(sessionResponseSchema.safeParse(response.body).success).toBe(true);
       },
     );
+  });
+
+  describe('POST /api/v1/recommendation-sessions/:sessionId/batches/next', () => {
+    it('unlocks the next batch and returns the first recommendation', async () => {
+      const unlockedSession = {
+        ...advancedSession,
+        recommendation: {
+          id: 'movie-11',
+          movie: {
+            id: 'movie-11',
+            title: 'Arrival',
+            releaseYear: 2016,
+            overview: 'Communication and discovery.',
+            posterUrl: null,
+          },
+          reason: null,
+        },
+        hasNext: true,
+        batchCount: 2,
+        canUnlockNextBatch: false,
+      };
+
+      serviceMocks.unlockNextBatch.mockResolvedValue({
+        status: 'success',
+        data: unlockedSession,
+      });
+
+      const response = await request(app).post(batchEndpoint);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(unlockedSession);
+
+      expect(response.body).toMatchObject({
+        batchCount: 2,
+        canUnlockNextBatch: false,
+        hasNext: true,
+        recommendation: {
+          id: 'movie-11',
+        },
+      });
+
+      expect(sessionResponseSchema.safeParse(response.body).success).toBe(true);
+
+      expect(serviceMocks.unlockNextBatch).toHaveBeenCalledExactlyOnceWith(sessionId);
+      expect(serviceMocks.createSession).not.toHaveBeenCalled();
+      expect(serviceMocks.advanceSession).not.toHaveBeenCalled();
+      expect(serviceMocks.getSessionById).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when the session does not exist', async () => {
+      serviceMocks.unlockNextBatch.mockResolvedValue({
+        status: 'not_found',
+      });
+
+      const response = await request(app).post(batchEndpoint);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toEqual({
+        error: 'Session not found',
+      });
+      expect(serviceMocks.unlockNextBatch).toHaveBeenCalledOnce();
+    });
+
+    it('rejects unlocking before the current batch is exhausted', async () => {
+      serviceMocks.unlockNextBatch.mockResolvedValue({
+        status: 'not_exhausted',
+      });
+
+      const response = await request(app).post(batchEndpoint);
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        error: 'Finish the current batch before requesting more movies',
+      });
+    });
+
+    it('rejects unlocking beyond the third batch', async () => {
+      serviceMocks.unlockNextBatch.mockResolvedValue({
+        status: 'limit_reached',
+      });
+
+      const response = await request(app).post(batchEndpoint);
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        error: 'You have reached the three-batch limit',
+      });
+    });
+
+    it('handles a session with no additional persisted movies', async () => {
+      serviceMocks.unlockNextBatch.mockResolvedValue({
+        status: 'no_more_movies',
+      });
+
+      const response = await request(app).post(batchEndpoint);
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        error: 'No more eligible movies are available',
+      });
+    });
+
+    it('returns a conflict when the session was updated concurrently', async () => {
+      serviceMocks.unlockNextBatch.mockResolvedValue({
+        status: 'conflict',
+      });
+
+      const response = await request(app).post(batchEndpoint);
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        error: 'Session changed. Recover the session and try again.',
+      });
+    });
+
+    it('rejects an invalid session ID before calling the service', async () => {
+      const response = await request(app).post(`${endpoint}/%20/batches/next`);
+
+      expect(response.status).toBe(400);
+      expect(serviceMocks.unlockNextBatch).not.toHaveBeenCalled();
+    });
+
+    it('does not expose internal database failures', async () => {
+      const consoleSpy = mockConsoleError();
+      const error = new Error('Sensitive batch transaction failure');
+
+      serviceMocks.unlockNextBatch.mockRejectedValue(error);
+
+      const response = await request(app).post(batchEndpoint);
+
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({
+        error: 'Internal server error',
+      });
+      expect(JSON.stringify(response.body)).not.toContain(error.message);
+      expect(consoleSpy).toHaveBeenCalledWith('Unhandled API error:', error);
+    });
   });
 });

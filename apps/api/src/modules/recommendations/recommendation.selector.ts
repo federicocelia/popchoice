@@ -10,8 +10,8 @@ import { findSemanticMovies } from './providers/semantic.provider.js';
 
 import type { HardConstraints } from './semantic/constraints.js';
 
-const SEMANTIC_RETRIEVAL_LIMIT = 50;
-const RECOMMENDATION_QUEUE_LIMIT = 10;
+const SEMANTIC_RETRIEVAL_LIMIT = 90;
+const RECOMMENDATION_QUEUE_LIMIT = 30;
 
 export type SelectedRecommendation = {
   movieId: string;

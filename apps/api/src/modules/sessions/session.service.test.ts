@@ -30,7 +30,12 @@ vi.mock('../recommendations/recommendation.selector.js', () => ({
   selectRecommendations: db.selectRecommendations,
 }));
 
-import { createSession, getSessionById, advanceSession } from './session.service.js';
+import {
+  createSession,
+  getSessionById,
+  advanceSession,
+  unlockNextBatch,
+} from './session.service.js';
 
 describe('Session service', () => {
   const SESSION_ID = 'session-123';
@@ -85,10 +90,12 @@ describe('Session service', () => {
     });
   }
 
-  function makeSession(count = 10, currentPosition = 0) {
+  function makeSession(count = 10, currentPosition = 0, batchCount = 1) {
     return {
       id: SESSION_ID,
       currentPosition,
+      batchCount,
+      answers: [{ ...validAnswers }],
       recommendations: makeQueue(count),
     };
   }
@@ -632,8 +639,11 @@ describe('Session service', () => {
         expect(result).toEqual({
           sessionId: SESSION_ID,
           status: 'created',
+          answers: validAnswers,
           recommendation: expectedRecommendation(0),
           hasNext: true,
+          batchCount: 1,
+          canUnlockNextBatch: false,
         });
       });
 
@@ -693,6 +703,7 @@ describe('Session service', () => {
             id: SESSION_ID,
           },
           include: {
+            answers: true,
             recommendations: {
               include: {
                 movie: true,
@@ -731,8 +742,11 @@ describe('Session service', () => {
         expect(result).toEqual({
           sessionId: SESSION_ID,
           status: 'recovered',
+          answers: validAnswers,
           recommendation: expectedRecommendation(0),
           hasNext: true,
+          batchCount: 1,
+          canUnlockNextBatch: false,
         });
       });
 
@@ -762,8 +776,11 @@ describe('Session service', () => {
         expect(result).toEqual({
           sessionId: SESSION_ID,
           status: 'recovered',
+          answers: validAnswers,
           recommendation: null,
           hasNext: false,
+          batchCount: 1,
+          canUnlockNextBatch: false,
         });
       });
 
@@ -821,6 +838,37 @@ describe('Session service', () => {
 
       expect(db.selectRecommendations).not.toHaveBeenCalled();
     });
+    it('does not expose recommendations from a locked second batch', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 9, 1));
+
+      const result = await getSessionById(SESSION_ID);
+
+      expect(result?.recommendation).toEqual(expectedRecommendation(9));
+      expect(result?.hasNext).toBe(false);
+    });
+    describe('Persisted questionnaire integrity', () => {
+      it('rejects a session with no saved questionnaire answers', async () => {
+        db.sessionFindUnique.mockResolvedValue({
+          ...makeSession(),
+          answers: [],
+        });
+
+        await expect(getSessionById(SESSION_ID)).rejects.toThrow(
+          'Expected exactly one questionnaire answer record per session',
+        );
+      });
+
+      it('rejects a session with duplicate questionnaire answer records', async () => {
+        db.sessionFindUnique.mockResolvedValue({
+          ...makeSession(),
+          answers: [{ ...validAnswers }, { ...validAnswers }],
+        });
+
+        await expect(getSessionById(SESSION_ID)).rejects.toThrow(
+          'Expected exactly one questionnaire answer record per session',
+        );
+      });
+    });
   });
 
   describe('advanceSession', () => {
@@ -843,6 +891,7 @@ describe('Session service', () => {
             id: SESSION_ID,
           },
           include: {
+            answers: true,
             recommendations: {
               include: {
                 movie: true,
@@ -888,8 +937,11 @@ describe('Session service', () => {
           data: {
             sessionId: SESSION_ID,
             status: 'advanced',
+            answers: validAnswers,
             recommendation: expectedRecommendation(1),
             hasNext: true,
+            batchCount: 1,
+            canUnlockNextBatch: false,
           },
         });
       });
@@ -903,6 +955,7 @@ describe('Session service', () => {
           where: {
             id: SESSION_ID,
             currentPosition: 3,
+            batchCount: 1,
           },
           data: {
             currentPosition: 4,
@@ -920,8 +973,11 @@ describe('Session service', () => {
           data: {
             sessionId: SESSION_ID,
             status: 'advanced',
+            answers: validAnswers,
             recommendation: expectedRecommendation(5),
             hasNext: true,
+            batchCount: 1,
+            canUnlockNextBatch: false,
           },
         });
       });
@@ -936,8 +992,11 @@ describe('Session service', () => {
           data: {
             sessionId: SESSION_ID,
             status: 'advanced',
+            answers: validAnswers,
             recommendation: expectedRecommendation(9),
             hasNext: false,
+            batchCount: 1,
+            canUnlockNextBatch: false,
           },
         });
       });
@@ -1044,6 +1103,7 @@ describe('Session service', () => {
           where: {
             id: SESSION_ID,
             currentPosition: 5,
+            batchCount: 1,
           },
           data: {
             currentPosition: 6,
@@ -1105,6 +1165,251 @@ describe('Session service', () => {
       const result = await createSession(validAnswers);
 
       expect(result.recommendation?.movie.posterUrl).toBeNull();
+    });
+    it('does not advance into a locked second batch', async () => {
+      setupAdvancement(30, 9);
+
+      const result = await advanceSession(SESSION_ID);
+
+      expect(result).toEqual({ status: 'queue_exhausted' });
+      expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+    });
+
+    it('advances within the second batch after it is unlocked', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 9, 2));
+      db.sessionUpdateMany.mockResolvedValue({ count: 1 });
+
+      const result = await advanceSession(SESSION_ID);
+
+      expect(result.status).toBe('success');
+
+      if (result.status === 'success') {
+        expect(result.data.recommendation).toEqual(expectedRecommendation(10));
+        expect(result.data.hasNext).toBe(true);
+      }
+
+      expect(db.sessionUpdateMany).toHaveBeenCalledWith({
+        where: {
+          id: SESSION_ID,
+          currentPosition: 9,
+          batchCount: 2,
+        },
+        data: {
+          currentPosition: 10,
+        },
+      });
+    });
+  });
+
+  describe('unlockNextBatch', () => {
+    it('unlocks batch 2 and advances to movie 11', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 9, 1));
+      db.sessionUpdateMany.mockResolvedValue({ count: 1 });
+
+      const result = await unlockNextBatch(SESSION_ID);
+
+      expect(result.status).toBe('success');
+
+      if (result.status === 'success') {
+        expect(result.data.sessionId).toBe(SESSION_ID);
+        expect(result.data.recommendation).toEqual(expectedRecommendation(10));
+        expect(result.data.hasNext).toBe(true);
+      }
+
+      expect(db.sessionUpdateMany).toHaveBeenCalledExactlyOnceWith({
+        where: {
+          id: SESSION_ID,
+          currentPosition: 9,
+          batchCount: 1,
+        },
+        data: {
+          batchCount: 2,
+          currentPosition: 10,
+        },
+      });
+
+      expect(db.selectRecommendations).not.toHaveBeenCalled();
+      expect(db.getCatalogueGenres).not.toHaveBeenCalled();
+    });
+
+    it('unlocks batch 3 and advances to movie 21', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 19, 2));
+      db.sessionUpdateMany.mockResolvedValue({ count: 1 });
+
+      const result = await unlockNextBatch(SESSION_ID);
+
+      expect(result.status).toBe('success');
+
+      if (result.status === 'success') {
+        expect(result.data.recommendation).toEqual(expectedRecommendation(20));
+        expect(result.data.hasNext).toBe(true);
+      }
+
+      expect(db.sessionUpdateMany).toHaveBeenCalledExactlyOnceWith({
+        where: {
+          id: SESSION_ID,
+          currentPosition: 19,
+          batchCount: 2,
+        },
+        data: {
+          batchCount: 3,
+          currentPosition: 20,
+        },
+      });
+    });
+
+    it('rejects a fourth batch', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 29, 3));
+
+      const result = await unlockNextBatch(SESSION_ID);
+
+      expect(result).toEqual({ status: 'limit_reached' });
+      expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects unlocking before the current batch is exhausted', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 5, 1));
+
+      const result = await unlockNextBatch(SESSION_ID);
+
+      expect(result).toEqual({ status: 'not_exhausted' });
+      expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+    });
+
+    it('returns no_more_movies when no next batch exists', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(10, 9, 1));
+
+      const result = await unlockNextBatch(SESSION_ID);
+
+      expect(result).toEqual({ status: 'no_more_movies' });
+      expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+    });
+
+    it('returns not_found for an unknown session', async () => {
+      db.sessionFindUnique.mockResolvedValue(null);
+
+      const result = await unlockNextBatch(SESSION_ID);
+
+      expect(result).toEqual({ status: 'not_found' });
+      expect(db.sessionUpdateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a stale concurrent unlock', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 9, 1));
+      db.sessionUpdateMany.mockResolvedValue({ count: 0 });
+
+      const result = await unlockNextBatch(SESSION_ID);
+
+      expect(result).toEqual({ status: 'conflict' });
+    });
+
+    it('does not generate another recommendation queue', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 9, 1));
+      db.sessionUpdateMany.mockResolvedValue({ count: 1 });
+
+      await unlockNextBatch(SESSION_ID);
+
+      expect(db.selectRecommendations).not.toHaveBeenCalled();
+      expect(db.sessionCreate).not.toHaveBeenCalled();
+    });
+  });
+  describe('Batch availability responses', () => {
+    it('offers batch 2 only after the first ten movies are exhausted', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 9, 1));
+
+      const result = await getSessionById(SESSION_ID);
+
+      expect(result).toMatchObject({
+        batchCount: 1,
+        hasNext: false,
+        canUnlockNextBatch: true,
+      });
+      expect(result?.recommendation).toEqual(expectedRecommendation(9));
+    });
+
+    it('does not offer batch 2 while movies remain in batch 1', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 8, 1));
+
+      const result = await getSessionById(SESSION_ID);
+
+      expect(result).toMatchObject({
+        batchCount: 1,
+        hasNext: true,
+        canUnlockNextBatch: false,
+      });
+    });
+
+    it('offers batch 3 only after batch 2 is exhausted', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 19, 2));
+
+      const result = await getSessionById(SESSION_ID);
+
+      expect(result).toMatchObject({
+        batchCount: 2,
+        hasNext: false,
+        canUnlockNextBatch: true,
+      });
+      expect(result?.recommendation).toEqual(expectedRecommendation(19));
+    });
+
+    it('does not offer a fourth batch after movie 30', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 29, 3));
+
+      const result = await getSessionById(SESSION_ID);
+
+      expect(result).toMatchObject({
+        batchCount: 3,
+        hasNext: false,
+        canUnlockNextBatch: false,
+      });
+    });
+
+    it('does not offer another batch when the queue contains only ten movies', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(10, 9, 1));
+
+      const result = await getSessionById(SESSION_ID);
+
+      expect(result).toMatchObject({
+        batchCount: 1,
+        hasNext: false,
+        canUnlockNextBatch: false,
+      });
+    });
+
+    it('returns the updated batch count after unlocking batch 2', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 9, 1));
+      db.sessionUpdateMany.mockResolvedValue({ count: 1 });
+
+      const result = await unlockNextBatch(SESSION_ID);
+
+      expect(result.status).toBe('success');
+
+      if (result.status === 'success') {
+        expect(result.data).toMatchObject({
+          batchCount: 2,
+          hasNext: true,
+          canUnlockNextBatch: false,
+        });
+        expect(result.data.recommendation).toEqual(expectedRecommendation(10));
+      }
+    });
+
+    it('returns the updated batch count after unlocking batch 3', async () => {
+      db.sessionFindUnique.mockResolvedValue(makeSession(30, 19, 2));
+      db.sessionUpdateMany.mockResolvedValue({ count: 1 });
+
+      const result = await unlockNextBatch(SESSION_ID);
+
+      expect(result.status).toBe('success');
+
+      if (result.status === 'success') {
+        expect(result.data).toMatchObject({
+          batchCount: 3,
+          hasNext: true,
+          canUnlockNextBatch: false,
+        });
+        expect(result.data.recommendation).toEqual(expectedRecommendation(20));
+      }
     });
   });
 });

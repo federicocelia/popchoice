@@ -2,7 +2,7 @@ import type { HardConstraints } from '../semantic/constraints.js';
 import { isMovieEligible } from '../eligibility/eligibility.js';
 
 export const BASELINE_MAX_CANDIDATES = 100;
-export const BASELINE_QUEUE_LIMIT = 10;
+export const BASELINE_QUEUE_LIMIT = 30;
 
 export type BaselineMovie = {
   id: string;

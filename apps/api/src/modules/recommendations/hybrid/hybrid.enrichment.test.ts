@@ -231,12 +231,22 @@ describe('Hybrid candidate enrichment', () => {
       expect(mocks.movieFindMany).toHaveBeenCalledOnce();
     });
 
-    it('rejects more than 50 semantic candidates', async () => {
-      const matches = Array.from({ length: 51 }, (_, index) => createMatch(`movie-${index}`));
+    it('rejects more than 90 semantic candidates before accessing the database', async () => {
+      const matches = Array.from({ length: 91 }, (_, index) => createMatch(`movie-${index}`));
 
       await expect(enrichHybridCandidates(matches)).rejects.toThrow('Too many hybrid candidates');
 
       expect(mocks.movieFindMany).not.toHaveBeenCalled();
+    });
+    it('accepts exactly 90 semantic candidates', async () => {
+      const matches = Array.from({ length: 90 }, (_, index) => createMatch(`movie-${index}`));
+
+      mocks.movieFindMany.mockResolvedValue([]);
+
+      const result = await enrichHybridCandidates(matches);
+
+      expect(result).toEqual([]);
+      expect(mocks.movieFindMany).toHaveBeenCalledOnce();
     });
 
     it('does not retrieve more than 50 unique movie IDs', async () => {

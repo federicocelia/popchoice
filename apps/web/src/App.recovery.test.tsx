@@ -15,7 +15,7 @@ import {
 
 import { getStoredSessionId, saveSessionId } from './lib/sessionStorage';
 
-// Mock the API boundary, not App or the recovery hook.
+// Mock the API boundary. Keep App and the recovery hook real.
 vi.mock('./services/session.api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./services/session.api')>();
 
@@ -46,6 +46,13 @@ const session: SessionResponseDto = {
     reason: null,
   },
   hasNext: true,
+  batchCount: 1,
+  canUnlockNextBatch: false,
+  answers: {
+    favoriteMovieAndWhy: 'Interstellar because I love exploration',
+    releasePreference: 'Recent movies',
+    moodPreference: 'Something hopeful',
+  },
 };
 
 beforeEach(() => {
@@ -78,8 +85,48 @@ describe('App refresh recovery', () => {
         }),
       ).toBeInTheDocument();
 
-      expect(mockedRecover).toHaveBeenCalledWith(session.sessionId);
-      expect(mockedRecover).toHaveBeenCalledTimes(1);
+      expect(mockedRecover).toHaveBeenCalledExactlyOnceWith(session.sessionId);
+      expect(mockedCreate).not.toHaveBeenCalled();
+      expect(mockedAdvance).not.toHaveBeenCalled();
+    });
+
+    it('prefills questionnaire answers after recovering a completed third batch', async () => {
+      const user = userEvent.setup();
+
+      const completedSession: SessionResponseDto = {
+        ...session,
+        batchCount: 3,
+        hasNext: false,
+        canUnlockNextBatch: false,
+      };
+
+      saveSessionId(completedSession.sessionId);
+      mockedRecover.mockResolvedValue(completedSession);
+
+      render(<App />);
+
+      expect(
+        await screen.findByRole('heading', {
+          name: 'Interstellar (2014)',
+        }),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /refine answers/i }));
+
+      expect(screen.getByRole('textbox', { name: /favorite movie and why/i })).toHaveValue(
+        completedSession.answers.favoriteMovieAndWhy,
+      );
+
+      expect(screen.getByRole('textbox', { name: /something new or a classic/i })).toHaveValue(
+        completedSession.answers.releasePreference,
+      );
+
+      expect(screen.getByRole('textbox', { name: /something serious/i })).toHaveValue(
+        completedSession.answers.moodPreference,
+      );
+
+      expect(getStoredSessionId()).toBe(completedSession.sessionId);
+      expect(mockedRecover).toHaveBeenCalledExactlyOnceWith(completedSession.sessionId);
 
       expect(mockedCreate).not.toHaveBeenCalled();
       expect(mockedAdvance).not.toHaveBeenCalled();
@@ -104,6 +151,7 @@ describe('App refresh recovery', () => {
       mockedRecover.mockResolvedValue({
         ...session,
         hasNext: false,
+        canUnlockNextBatch: false,
       });
 
       render(<App />);
@@ -112,11 +160,11 @@ describe('App refresh recovery', () => {
         name: 'Interstellar (2014)',
       });
 
-      expect(
-        screen.getByRole('button', {
-          name: /no more recommendations/i,
-        }),
-      ).toBeDisabled();
+      expect(screen.getByRole('button', { name: /start again/i })).toBeEnabled();
+
+      expect(screen.queryByRole('button', { name: /go again/i })).not.toBeInTheDocument();
+
+      expect(screen.queryByRole('button', { name: /get 10 more/i })).not.toBeInTheDocument();
 
       expect(mockedAdvance).not.toHaveBeenCalled();
     });
@@ -159,9 +207,7 @@ describe('App refresh recovery', () => {
         }),
       ).toBeInTheDocument();
 
-      expect(mockedAdvance).toHaveBeenCalledTimes(1);
-      expect(mockedAdvance).toHaveBeenCalledWith(session.sessionId);
-
+      expect(mockedAdvance).toHaveBeenCalledExactlyOnceWith(session.sessionId);
       expect(mockedCreate).not.toHaveBeenCalled();
     });
   });
@@ -187,6 +233,7 @@ describe('App refresh recovery', () => {
         ...session,
         recommendation: null,
         hasNext: false,
+        canUnlockNextBatch: false,
       });
 
       render(<App />);
@@ -267,10 +314,10 @@ describe('App refresh recovery', () => {
 
       expect(mockedCreate).not.toHaveBeenCalled();
       expect(mockedAdvance).not.toHaveBeenCalled();
-
       expect(getStoredSessionId()).toBe(session.sessionId);
     });
   });
+
   it('preserves the latest recommendation across creation, advancement, and refresh', async () => {
     const user = userEvent.setup();
 
@@ -295,6 +342,9 @@ describe('App refresh recovery', () => {
         reason: null,
       },
       hasNext: true,
+      batchCount: 1,
+      canUnlockNextBatch: false,
+      answers,
     };
 
     const advancedSession: SessionResponseDto = {
@@ -325,7 +375,6 @@ describe('App refresh recovery', () => {
 
     const firstMount = render(<App />);
 
-    // 1. Complete the real questionnaire.
     await user.type(
       await screen.findByRole('textbox', {
         name: /favorite movie and why/i,
@@ -347,13 +396,8 @@ describe('App refresh recovery', () => {
       answers.moodPreference,
     );
 
-    await user.click(
-      screen.getByRole('button', {
-        name: /let's go/i,
-      }),
-    );
+    await user.click(screen.getByRole('button', { name: /let's go/i }));
 
-    // 2. Verify the initial recommendation.
     expect(
       await screen.findByRole('heading', {
         name: 'Interstellar (2014)',
@@ -363,12 +407,7 @@ describe('App refresh recovery', () => {
     expect(mockedCreate).toHaveBeenCalledExactlyOnceWith(answers);
     expect(getStoredSessionId()).toBe(createdSession.sessionId);
 
-    // 3. Advance to the final recommendation.
-    await user.click(
-      screen.getByRole('button', {
-        name: /go again/i,
-      }),
-    );
+    await user.click(screen.getByRole('button', { name: /go again/i }));
 
     expect(
       await screen.findByRole('heading', {
@@ -378,18 +417,13 @@ describe('App refresh recovery', () => {
 
     expect(mockedAdvance).toHaveBeenCalledExactlyOnceWith(createdSession.sessionId);
 
-    expect(
-      screen.getByRole('button', {
-        name: /no more recommendations/i,
-      }),
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: /start again/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /go again/i })).not.toBeInTheDocument();
 
-    // 4. Simulate a browser refresh.
     firstMount.unmount();
 
     render(<App />);
 
-    // 5. Recover the latest persisted recommendation.
     expect(
       await screen.findByRole('heading', {
         name: 'Arrival (2016)',
@@ -397,19 +431,12 @@ describe('App refresh recovery', () => {
     ).toBeInTheDocument();
 
     expect(mockedRecover).toHaveBeenCalledExactlyOnceWith(createdSession.sessionId);
-
     expect(getStoredSessionId()).toBe(createdSession.sessionId);
 
-    // 6. The exhausted queue must remain exhausted.
-    const exhaustedButton = screen.getByRole('button', {
-      name: /no more recommendations/i,
-    });
+    expect(screen.getByRole('button', { name: /start again/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /go again/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /get 10 more/i })).not.toBeInTheDocument();
 
-    expect(exhaustedButton).toBeDisabled();
-
-    await user.click(exhaustedButton);
-
-    // 7. Refresh must not create or advance another session.
     expect(mockedCreate).toHaveBeenCalledOnce();
     expect(mockedAdvance).toHaveBeenCalledOnce();
     expect(mockedRecover).toHaveBeenCalledOnce();

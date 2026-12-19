@@ -8,7 +8,7 @@ import type { HardConstraints } from '../semantic/constraints.js';
 
 import { hardConstraintsSchema } from '../eligibility/eligibility.schema.js';
 
-const MAX_RESULTS = 50;
+const MAX_RESULTS = 90;
 
 export type SemanticMovieMatch = {
   movieId: string;
